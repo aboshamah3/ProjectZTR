@@ -219,7 +219,7 @@ export function toolActions(
       id: 'tools.list',
       version: 1,
       title: 'List tools',
-      description: 'Every registry tool merged with this workspace\'s installs, with state and reason. Each tool names a recommendedProviderId; configuring without a choice uses it.',
+      description: 'Every registry tool merged with this workspace\'s installs, with state and reason. An assistant gets it in short: tools.status { id } has the providers of a tool and its recommendedProviderId, which configuring without a choice uses.',
       input: ToolListInput,
       output: ToolListOutput,
       effects: ['read'],
@@ -264,7 +264,7 @@ export function toolActions(
       version: 1,
       title: 'Install tool',
       description:
-        'Admin only: fetches, verifies and installs a first-party tool from the trusted registry, then saves its recommendedProviderId: a keyless provider turns it active, a keyed one leaves it needs_key (its key is the vendor key vendor.<vendor>, the vendor tools.list shows for the provider; no check until the key is there); a risk "high" recommendation is never applied. Idempotent. ' +
+        'Admin only: fetches, verifies and installs a first-party tool from the trusted registry, then saves its recommendedProviderId: a keyless provider turns it active, a keyed one leaves it needs_key (its key is the vendor key vendor.<vendor>, the vendor tools.status shows for the provider; no check until the key is there); a risk "high" recommendation is never applied. Idempotent. ' +
         'A module comes with its parts: VoyCiv (voyciv) is part of Cold Email (sequencers), and either id installs both. note says when the other one could not be installed.',
       input: ToolInstallInput,
       output: ToolInstallOutput,

@@ -212,6 +212,20 @@ export async function loadRegistryIndex(
  * through here, wherever it came from. It decides nothing about trust.
  */
 export function readRegistryIndex(bytes: Buffer, url: string): RegistryIndex {
+  const known = lately.find((l) => l.url === url && l.bytes.equals(bytes));
+  if (known) return known.index;
+  const index = parseRegistryIndex(bytes, url);
+  lately = [{ url, bytes, index }, ...lately].slice(0, 2);
+  return index;
+}
+
+/**
+ * The last two lists read (the image's and a newer one): almost every call reads the same half a megabyte.
+ * Only the exact same bytes from the same address answer from here. Callers share the result: nobody changes it.
+ */
+let lately: { url: string; bytes: Buffer; index: RegistryIndex }[] = [];
+
+function parseRegistryIndex(bytes: Buffer, url: string): RegistryIndex {
   let json: unknown;
   try {
     json = JSON.parse(bytes.toString('utf8'));

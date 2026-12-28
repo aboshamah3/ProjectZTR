@@ -23,7 +23,8 @@ Always go in this order. `next` leads you through it.
 
 1. **`next`**: the one next step for a goal (`call` names the tool and its arguments, `human` says when a person must act),
    and `since`: what happened after your last `next` call (a reply, a finished launch or run, a cap reached). Call it
-   first and again after each step. Say its `plain`, ask its `ask`. When the person says no, make its `skip` call.
+   first and again after each step. Say its `plain`, ask its `ask`. When the person says no, make its `skip` call. When
+   `human.where` is `secure_link` or `provider_signin`, make the call first: it returns the link to give them.
 2. **The offer.** `setup` `{ operation: "offer", what, whoFor, problem }` saves what the person made in one call. It is
    free and calls no AI. If you can see the product, write the answers yourself and ask whether they are right.
    `{ operation: "interview" }` is the longer way: it shows one question at a time, and `{ input }` answers it.
@@ -58,9 +59,9 @@ still work. Details: [The Dashboard read](mcp.md#the-dashboard-read) and [Needs 
 
 The web app has four pages; everything else is a named operation (full table: [mcp.md](mcp.md#tools)):
 
-- `contacts`: `company`, `timeline`, `duplicates`, `merge`, `undo_merge`, `suppress`, `export_person`, `export`, `snapshot_list`
-- `inbox`: `link`, `unlink`, `resolve_review`, `close` (a thread that needs no answer from here), `edit_draft`, `draft_status`
-- `campaign`: `enrollments`, `enroll`, and the human steps `tasks`, `tasks_due`, `task_add`, `task_complete`, `callback`
+- `contacts`: `import_preview` and `import` (paste the list as plain text in `csv`), `company`, `timeline`, `duplicates`, `merge`, `undo_merge`, `suppress`, `export_person`, `export`, `snapshot_list`
+- `inbox`: `link`, `unlink`, `resolve_review`, `close` (a thread that needs no answer from here), `edit_draft`, `draft_status`. `reply` SENDS the message unless the mode is `ask_every`: show the exact text and get a yes first
+- `campaign`: `enrollments`, `enroll` (not needed for a launch, and it blocks one), `unenroll` (takes somebody out again), and the human steps `tasks`, `tasks_due`, `task_add`, `task_complete`, `callback`
 - `report`: `dashboard`, `activity`, `decisions`, `summary`, `funnel`, `breakdown`, `today`, `approvals`
 - `setup`: `mailboxes`, `mailbox_connect`, `mailbox_check`, `mailbox_test`, `mailbox_pause`, `mailbox_resume`,
   `mailbox_cap` (lower only), `policy`, `set_policy` (time zone and how keys are entered), `usage`, `ai_models`, `auto_send_limits`,
@@ -82,7 +83,7 @@ may return `approval_required` with an approval id to poll with `get_approval`.
 
 A tool is downloaded when it is installed, and checked against a list: the one in ZTR's own release, or a newer signed
 one (some builds have all tools inside). A newer version of an installed tool (module) can appear without a new version of
-ZTR. You may install a module. Updating one (`manage_tools` `upgrade`) asks the person first: show them what the approval
+ZTR. `manage_tools list` is short (name, what it does, state); `status` `{ id }` has one tool's details. You may install a module. Updating one (`manage_tools` `upgrade`) asks the person first: show them what the approval
 says, and call `approve` only with their answer. When a module waits for new permissions (`newPermissions` in its status
 names them), only a person allows them: Settings, Tools & integrations, Connect. `connect` and `uninstall` from you answer
 `conflict`. Never uninstall a module and install it again to get a newer version: ZTR does not stop you when the module is
@@ -126,8 +127,7 @@ meta-cloud, `telegram` bot, `payments` stripe, `crm-sync` hubspot, `email-delive
 live answer.
 
 A recommended option is the default at install. Our pick is a separate mark: a provider with a `recommendedReason`
-(`tools_list` `brands[]`, `manage_tools find`), at most one per group of the page Tools & integrations. For cold email it
-is VoyCiv, which is part of the Cold Email module (`sequencers`).
+(`tools_list` `brands[]`, `manage_tools find`), at most one per group of the page Tools & integrations.
 
 ### Finding people on LinkedIn posts
 
@@ -154,10 +154,10 @@ Nothing is sent before that approval. Use the `campaign` tool (flat input `{ ope
 
 1. `create` (`{ name, purpose, steps }`), `activate` (`{ campaignId }`), then `senders` (`{ campaignId }`): per
    channel, every connected mailbox and sending tool, whether it can run this campaign's steps (`supports`, `why`),
-   and the `suggested` one. To send through VoyCiv, or through Instantly, Smartlead or lemlist (the Cold Email tool,
-   `sequencers`), install and connect that tool first (`manage_tools`). VoyCiv is part of the Cold Email module: installing
-   `voyciv` or `sequencers` installs both. It is a separate service: the person signs up at <https://voyciv.com>, and signs in
-   and makes the API key at <https://app.voyciv.com>. Nothing else has to be set.
+   and the `suggested` one. To send through Instantly, Smartlead, lemlist or VoyCiv (the Cold Email tool, `sequencers`),
+   install and connect that tool first (`manage_tools`). Installing `voyciv` or `sequencers` installs both. VoyCiv is a
+   separate service: the person signs up at <https://voyciv.com>, and signs in and makes the API key at
+   <https://app.voyciv.com>. Nothing else has to be set.
 2. `launch_create`: `{ campaignId, target, senders, limits? }`, where target is `{ personIds }`, `{ listId }` (the list
    is snapshotted now), `{ sourceRun }` or `{ filter }`. People who cannot be reached, and people who already got this
    message, are stored as excluded with the reason.
@@ -168,9 +168,10 @@ Nothing is sent before that approval. Use the `campaign` tool (flat input `{ ope
    with a `plain` sentence. From a connected mailbox: `address_not_public` (ZTR has no web address of its own yet).
    Through a sending service: `too_many_messages` (the campaign itself sends one person more emails than that tool's
    message limit allows). A person who would pass that limit is left out, with the reason `message_limit`.
-4. `launch_submit` (`{ launchId, contentHash }`). In `ask_launches` (the default) it returns `approval_required` with
-   an approval id. Read it with `get_approval`: it shows the summary (what, how many recipients, the most it can cost,
-   the sender) and a `bindingHash`. Show the person the summary and ask. With their yes, call `approve`
+4. `launch_submit` (`{ launchId, contentHash }`). In the mode `within_limits` this call can START sending at once: first
+   show the person who gets it, the text (`launch_messages`) and the most it can cost, and get a yes. In `ask_launches` (the default) it returns `approval_required` with
+   an approval id. Read it with `get_approval`: it shows the summary (the campaign's name, the subject and start of the
+   first message, how many recipients, the most it can cost, the sender) and a `bindingHash`. Show the person the summary and ask. With their yes, call `approve`
    `{ approvalId, decision: "approve", bindingHash }`; or they approve in the web app (Dashboard, Needs your review).
    Calling `approve` again does not start a second launch. In `within_limits` (set only by a person), a launch whose
    recipients and cost fit the limits starts with no ticket and records `authorization.by: "limits"`.
@@ -214,7 +215,7 @@ Each sending tool has one rule of its own (`email`, `voyciv`, `sequencers`, `wha
 First the link, so that no key has to be pasted into a chat:
 
 1. Call `manage_tools` `key_link` (the older name is `secrets_request_link`) with the credential name (a tool key is
-   `vendor.<vendor>`, the vendor `tools_list` shows for the provider; the wizard's `summary.linkRequest` has it ready),
+   `vendor.<vendor>`, the vendor that `manage_tools` `status` `{ id }` shows for the provider; the wizard's `summary.linkRequest` has it ready),
    kind, label and fields. It returns a one-time URL under `<address>/s/…` and its expiry.
 2. Give the URL to the person. They open it in a browser and enter the value there. (A person who is already signed in to
    the web app can instead paste the key into the tool's key field there; either way you never see it.)
@@ -280,7 +281,8 @@ that is refused to every key and every assistant, and running it on the server i
 - **Install an update of ZTR** (above).
 - **Expect other outbound to run.** An outbound action other than a launch or a single reply (for example
   `deliverability.warmup.start`) returns `approval_required` in every mode. A single message to one person (an
-  `inbox` reply) runs without a ticket unless the mode is `ask_every`; the policy gate still checks it at send time.
+  `inbox` reply) is SENT without a ticket unless the mode is `ask_every`: show the exact text and get a yes first. The
+  policy gate still checks it at send time.
 - **Weaken the server.** Do not edit the secrets in `deploy/.env` by hand, do not expose Postgres or the web container on
   a port, and do not mount the Docker socket into any container.
 - **Remove or replace data** (`./ztr uninstall`, `./ztr restore`) unless the person asked for exactly that.

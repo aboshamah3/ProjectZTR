@@ -18,6 +18,7 @@ import { plainError } from '@/lib/ztr/errors';
 import { useSession } from '@/providers/auth-provider';
 import { FirstRunSchemaType, getFirstRunSchema } from '../forms/first-run-schema';
 import { leaveTo } from '../forms/leave-to';
+import { takeTokenFromAddress } from '../forms/link-token';
 import { Problem, Screen } from '../forms/screen';
 import { SetupLinkHelp } from '../forms/setup-link-help';
 import { TextField, type TextFieldProps } from '../forms/text-field';
@@ -43,14 +44,6 @@ const FIELDS: TextFieldProps<FirstRunSchemaType>[] = [
     description: 'Usually your company.',
   },
 ];
-
-/** Reads the token from `#token=…` and removes it, so it stays out of the address bar and the history. */
-function takeTokenFromAddress(): string | null {
-  const token = new URLSearchParams(window.location.hash.slice(1)).get('token')?.trim();
-  if (!token) return null;
-  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
-  return token;
-}
 
 export default function FirstRunPage() {
   const router = useRouter();

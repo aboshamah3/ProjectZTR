@@ -36,6 +36,8 @@ export interface RelayDeps {
 export interface RelayOpts {
   /** Most rows claimed per workspace per tick. */
   batchSize?: number;
+  /** Whether to delete old published rows too (default). The worker's one-second loop does it only once in a while. */
+  cleanup?: boolean;
 }
 
 export interface RelayResult {
@@ -68,14 +70,15 @@ export function retryDelayMs(attempts: number): number {
  * One relay tick. Per workspace (so RLS stays in force): claims due, unpublished, not
  * dead-lettered outbox rows (oldest first) with `FOR UPDATE SKIP LOCKED`, runs the topic's
  * subscribers in a savepoint per row, sets `published_at` on rows whose subscribers all
- * succeeded, records a failure's backoff on the row, and deletes published rows older than 7 days.
+ * succeeded, records a failure's backoff on the row, and (unless `cleanup` is false) deletes published
+ * rows older than 7 days.
  */
 export async function relayOutbox(deps: RelayDeps, opts: RelayOpts = {}): Promise<RelayResult> {
   const batchSize = opts.batchSize ?? 100;
   const result: RelayResult = { delivered: 0, failed: 0, deleted: 0, deadLettered: 0 };
   const workspaces = await deps.db.select({ id: schema.organization.id }).from(schema.organization);
   for (const { id: workspaceId } of workspaces) {
-    const r = await withWorkspace(deps.db, workspaceId, (tx) => relayWorkspace(tx, deps, batchSize));
+    const r = await withWorkspace(deps.db, workspaceId, (tx) => relayWorkspace(tx, deps, batchSize, opts.cleanup ?? true));
     result.delivered += r.delivered;
     result.failed += r.failed;
     result.deleted += r.deleted;
@@ -84,7 +87,7 @@ export async function relayOutbox(deps: RelayDeps, opts: RelayOpts = {}): Promis
   return result;
 }
 
-async function relayWorkspace(tx: Tx, deps: RelayDeps, batchSize: number): Promise<RelayResult> {
+async function relayWorkspace(tx: Tx, deps: RelayDeps, batchSize: number, cleanup: boolean): Promise<RelayResult> {
   const o = schema.outbox;
   const now = deps.clock?.now() ?? new Date();
   const rows = await tx
@@ -142,11 +145,13 @@ async function relayWorkspace(tx: Tx, deps: RelayDeps, batchSize: number): Promi
     await tx.update(o).set({ publishedAt: now }).where(inArray(o.id, published));
   }
 
+  const done = { delivered: published.length, failed, deadLettered };
+  if (!cleanup) return { ...done, deleted: 0 };
   const cutoff = new Date(now.getTime() - RETENTION_MS);
   const deleted = await tx
     .delete(o)
     .where(and(isNotNull(o.publishedAt), lt(o.createdAt, cutoff)))
     .returning({ id: o.id });
 
-  return { delivered: published.length, failed, deleted: deleted.length, deadLettered };
+  return { ...done, deleted: deleted.length };
 }

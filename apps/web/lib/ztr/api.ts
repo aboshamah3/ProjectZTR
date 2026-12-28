@@ -53,3 +53,8 @@ export async function claimInstance(input: ClaimInput): Promise<{ userId: string
     body: JSON.stringify(input),
   })) as { userId: string; workspaceId: string };
 }
+
+/** `POST /api/v1/system/reset-password`: a new password for the owner, with the token of a link made on the server. */
+export async function resetPassword(input: { token: string; password: string }): Promise<{ email: string }> {
+  return (await requestJson('/api/v1/system/reset-password', { method: 'POST', body: JSON.stringify(input) })) as { email: string };
+}

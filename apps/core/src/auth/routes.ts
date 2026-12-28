@@ -6,6 +6,7 @@ import { requirePrincipal } from '../http/actions-routes.js';
 import type { AppEnv } from '../http/context.js';
 import { clientIp } from '../http/client-ip.js';
 import { claimInstance, getSystemStatus, type ClaimInput } from './bootstrap.js';
+import { resetPassword, type ResetInput } from './password-reset.js';
 import { createPairedKey, PAIRING_POLL_SECONDS, Pairings, type AllowedBy } from './pairing.js';
 
 /** The Better Auth surface the app mounts. */
@@ -45,19 +46,31 @@ function withClientIp(req: Request, ip: string): Request {
   return new Request(req, { headers });
 }
 
-/** Public first-run endpoints: `GET /api/v1/system/status` and `POST /api/v1/system/claim`. */
+async function objectOf(c: Context<AppEnv>): Promise<object> {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    throw new ZtrError('invalid_input', 'Body must be JSON');
+  }
+  if (typeof body !== 'object' || body === null) throw new ZtrError('invalid_input', 'Body must be an object');
+  return body;
+}
+
+/**
+ * Public endpoints: `GET /api/v1/system/status`, and two that need the token of a one-time link made on the server:
+ * `POST /api/v1/system/claim` (`ztr setup-link`) and `POST /api/v1/system/reset-password` (`ztr reset-password`).
+ */
 export function mountSystem(app: Hono<AppEnv>): void {
   app.get('/api/v1/system/status', async (c) => c.json(await getSystemStatus(c.get('deps'))));
   app.post('/api/v1/system/claim', async (c) => {
-    let body: unknown;
-    try {
-      body = await c.req.json();
-    } catch {
-      throw new ZtrError('invalid_input', 'Body must be JSON');
-    }
-    if (typeof body !== 'object' || body === null) throw new ZtrError('invalid_input', 'Body must be an object');
-    const result = await claimInstance(c.get('deps'), body as ClaimInput);
+    const result = await claimInstance(c.get('deps'), (await objectOf(c)) as ClaimInput);
     return c.json(result, 201);
+  });
+  app.post('/api/v1/system/reset-password', async (c) => {
+    const result = await resetPassword(c.get('deps'), (await objectOf(c)) as ResetInput);
+    c.header('cache-control', 'no-store');
+    return c.json(result);
   });
 }
 

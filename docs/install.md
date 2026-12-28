@@ -3,21 +3,16 @@
 The short way is in the [README](../README.md); for an assistant it is [AGENTS.md](../AGENTS.md). This page is the
 reference behind both. `./install.sh --help` prints the same options.
 
-## Before the first release
-
-There is no release yet: no version to clone with `--branch`, no images, no list of tools to download. `./install.sh`
-without `--build` therefore says that it could not download the images, and starts nothing. ZTR can be built from the two
-repositories; the second one, `projectztr-modules`, goes into the folder `tools/`:
+## Getting it
 
 ```sh
-git clone https://github.com/aboshamah3/ProjectZTR ztr && cd ztr
-git clone https://github.com/aboshamah3/projectztr-modules tools
-ZTR_TOOLS=bundled ./install.sh --build
+git clone https://github.com/aboshamah3/ProjectZTR ztr && cd ztr && ./install.sh
 ```
 
-This needs 4 GB of memory and 5 GB of free disk space, and can take a quarter of an hour or longer. All tools are inside, so
-installing one downloads nothing. Use the same command each time you run the installer again. Getting newer code is
-described in [updates.md](updates.md#before-the-first-release).
+The installer builds ZTR on your machine. It first gets the modules from their own repository, `projectztr-modules`, into
+the folder `tools/`, when they are not there. This needs 4 GB of memory and 7 GB of free disk space, and can take a
+quarter of an hour or longer. All tools are inside then, so installing one downloads nothing. Getting newer code is
+described in [updates.md](updates.md#getting-newer-code).
 
 ## Addresses
 
@@ -26,7 +21,7 @@ ZTR has one address, for people, assistants and links in messages. `--address` t
 | Address | For | What happens |
 |---|---|---|
 | `ztr.example.com` | a server with a web address | The name must lead to this server (a DNS A record). ZTR gets a free certificate by itself, through port 80 or 443. |
-| `203.0.113.5.sslip.io` | a server without a web address | The server's own IP address, then `.sslip.io`. Gets a real certificate too, so every assistant can connect. A campaign from your own mailbox is refused until ZTR has a web address of its own; a sending service such as VoyCiv works. |
+| `203.0.113.5.sslip.io` | a server without a web address | The server's own IP address, then `.sslip.io`. Gets a real certificate too, so every assistant can connect. A campaign from your own mailbox is refused until ZTR has a web address of its own; a sending service works. |
 | `localhost`, the same as `http://localhost:8080` | this computer only | Reachable from this computer alone (bound to 127.0.0.1). Assistants on the web or on a phone cannot connect. |
 
 A public `http://` address and a bare IP address are refused, with the reason: signing in and assistants need https.
@@ -71,8 +66,8 @@ replaces a password or key it made.
 
 ## What it does
 
-Before anything changes it checks Docker, Docker Compose v2 and curl, the processor, memory, disk space, the address
-and the ports. Every problem is one line that says what to do. Then:
+Before anything changes it checks Docker, Docker Compose v2, curl, git (when it has to get the modules), the processor,
+memory, disk space, the address and the ports. Every problem is one line that says what to do. Then:
 
 1. It creates `deploy/.env` (readable only by you) from `deploy/.env.template`, with generated secrets:
    `ZTR_SECRET_KEY`, `BETTER_AUTH_SECRET` and the database passwords. The file is never overwritten; later runs only
@@ -88,11 +83,12 @@ and the ports. Every problem is one line that says what to do. Then:
 The dry run counts nine steps for the same work.
 
 **Memory and disk.** The containers may use 1600 MB together: Postgres 512, core 640, web 384, Caddy 64. The installer
-asks for at least 1700 MB of memory, and for 3000 MB of free disk space when it downloads or 5000 MB when it builds. A
-downloaded installation took about 2400 MB when it was new; the rest is for your data, logs and backups. The number for
-a build is an estimate. In a test of a new installation the containers never used more than 400 MB together, and
-installing took about two minutes, not counting the download. With less than 3500 MB of memory a build can take very
-long or stall, and it warns. In an earlier build, core used about 137 MB when idle and 384 MB with 27 tools installed.
+asks for at least 1700 MB of memory, and for 3000 MB of free disk space when it downloads or 7000 MB when it builds. A
+downloaded installation took about 2400 MB when it was new; the rest is for your data, logs and backups. A build
+took about 5.6 GB. In a test of a new installation the containers never used more than 400 MB together, and
+installing took about two minutes, not counting the download. One step of a build needs about 2 GB of memory for
+itself, so the installer does not build when Docker has less than 2800 MB, and warns below 3500 MB. In an earlier
+build, core used about 137 MB when idle and 384 MB with 27 tools installed.
 After several tool upgrades in a row core may restart itself once to free memory; `ztr tools upgrade --all` waits for it
 and goes on. To give core more, set `ZTR_CORE_MEMORY_MB` in `deploy/.env` (default 640; core's JavaScript may use 70% of
 it) and run `./install.sh` again; on a server with 8 GB or more, 1280 avoids those restarts.
@@ -102,13 +98,15 @@ it) and run `./install.sh` again; on a server with 8 GB or more, 1280 avoids tho
 `ZTR_IMAGE_ADDRESS` in `deploy/.env.template` is the one setting that says where releases are published. The installer
 copies it to `deploy/.env`.
 
-- **Set:** the installer downloads `projectztr-core` and `projectztr-web` in the version of your copy of the code.
-- **Empty:** nothing is published for this copy, so it builds both images on your machine.
+- **Set, and your copy of the code is a release:** the installer downloads `projectztr-core` and `projectztr-web` in that
+  version. A release has a fixed list of modules in `registry/pinned/`.
+- **Empty, or your copy has no such list:** this copy is built on your machine, both images.
+  Without the list, all modules go inside, and the installer clones their repository into `tools/` when it is missing.
 
 `--build` always builds. If your installation runs its own build, **use `--build` every time**: without it, the next
-`./install.sh` or `./ztr upgrade` replaces your build with the downloaded version as soon as `ZTR_IMAGE_ADDRESS` is set.
+`./install.sh` or `./ztr upgrade` replaces your build with the downloaded version as soon as there is one for it.
 
-- **An unchanged copy** that builds its own images (tools inside, a signing key): update with `./ztr upgrade --build`.
+- **An unchanged copy:** get newer code with the one line in [updates.md](updates.md#getting-newer-code).
 - **Changed code:** run `./install.sh --build` after each change. `./ztr upgrade` and the **Install** button do not keep
   code changes, so you bring them to a new release yourself, with git:
   [how](updates.md#updating-with-one-command).
@@ -132,8 +130,8 @@ them, with the address, version and checksum of each. There are two kinds of ima
 
   Put `ZTR_TOOLS=bundled` in `deploy/.env` as well, so that later builds do the same.
 
-With `ZTR_TOOLS` empty, a build puts the tools inside while `ZTR_TOOLS_ADDRESS` in `deploy/.env.template` is empty, and
-leaves them out once it is set. A build with another VoyCiv address (`ZTR_VOYCIV_UPSTREAM_HOST`) works only with the
+With `ZTR_TOOLS` empty, the installer puts the tools inside when your copy has no list of them (`registry/pinned/`). A
+release has one: a build then leaves the tools out once `ZTR_TOOLS_ADDRESS` in `deploy/.env.template` is set. A build with another VoyCiv address (`ZTR_VOYCIV_UPSTREAM_HOST`) works only with the
 tools inside: together with `ZTR_TOOLS=download`, or once `ZTR_TOOLS_ADDRESS` is set, it stops until you set
 `ZTR_TOOLS=bundled`. Nobody needs that setting to use VoyCiv. How the list is made is in
 [registry/README.md](../registry/README.md).

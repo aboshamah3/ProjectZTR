@@ -11,6 +11,8 @@ import { executeAction } from '../registry/execute.js';
 import { executeDepsOf } from '../http/actions-routes.js';
 import { asActionTool, asTool, toolError, withoutMarks } from './format.js';
 import { dispatchTicket } from './tools-propose.js';
+import { inputFor } from './input.js';
+import { shortFor } from './short.js';
 import { CHANGES, CHANGES_OUTSIDE, READS, type ToolHints } from './tool-hints.js';
 import { prospectAdapter, PROSPECT_OPERATIONS } from './adapters/prospect.js';
 import { inboxAdapter, INBOX_OPERATIONS } from './adapters/inbox.js';
@@ -50,6 +52,8 @@ export interface WorkflowTool {
   /** Of the whole tool, so of its boldest operation. */
   hints: ToolHints;
   operations: Record<string, Operation>;
+  /** The type of fields that are not text, for a tool with an adapter (the others: read from their actions). */
+  fields?: Record<string, FieldType>;
   /** Set for tools whose action depends on the input (a source, a channel). */
   adapter?: Adapter;
 }
@@ -112,7 +116,7 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
     hints: CHANGES_OUTSIDE,
     operations: {
       find: op('tools.resolve', 'The tool for a job: exactly one of { capability } (prospecting, email_sender, inbox_channel:telegram, …), { goal } or { query }; the active ones and the candidates, each with its steps and what a person must supply.'),
-      list: op('tools.list', 'The registry and the installed tools.'),
+      list: op('tools.list', 'Every tool with what it does and its state, in short; status { id } has the details of one.'),
       install: op('tools.install', 'Install a tool: { id }. VoyCiv is part of Cold Email: voyciv and sequencers both install the two.'),
       connect: op('tools.connect', 'Save a provider key and connect it, with the check: { id, apiKey } or { id, values }; providerId adds another provider.'),
       disconnect: op('tools.disconnect', 'Remove one provider of a tool: { id, providerId } (its saved key stays).'),
@@ -142,7 +146,7 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
     operations: {
       people: op('people.list', 'Search and page people.'),
       person: op('people.get', 'One person: { personId }.'),
-      create_person: op('people.create', `Create a person: { emails, fields, relationship }. ${ASK_PERSON}`),
+      create_person: op('people.create', `Create a person: { emails: ["…"], fields: { name, first_name, country }, relationship }. A message that says {{first_name}} needs first_name. ${ASK_PERSON}`),
       update_person: op('people.update', `Update a person: { personId, fields, relationship }. ${ASK_PERSON}`),
       companies: op('organizations.list', 'Search and page companies.'),
       create_company: op('organizations.create', 'Create a company.'),
@@ -152,15 +156,15 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
       add_to_list: op('lists.add_people', 'Add people to a fixed list: { listId, personIds }.'),
       remove_from_list: op('lists.remove_people', 'Remove people from a fixed list: { listId, personIds }.'),
       list_preview: op('lists.preview', 'Who a filter matches, before saving it.'),
-      import_preview: op('import.csv.preview', 'Check a CSV and its column mapping.'),
-      import: op('import.csv.start', 'Import a CSV; with the basis consent it waits for the person\'s yes.'),
-      import_status: op('import.get', 'An import with its counts.'),
+      import_preview: op('import.csv.preview', 'Check a list and its column mapping: { csv }, the list as plain text with its title line, as the person pasted it. Do not write base64.'),
+      import: op('import.csv.start', 'Import a CSV; with the basis consent it waits for the person\'s yes. { csv, mapping, attestation, motion }. mapping: { "<column title>": "email" | "phone" | "name" | "first_name" | "last_name" | "title" | "company" | "domain" | "country" | "city" | null }, as the preview gives it. attestation: { rights: "user_attested", statement, lawfulBasis: "legitimate_interest" | "consent" }, the person\'s own word (statement) on where the list is from and that they may write to these people: ask, never make it up. motion: ask in everyday words, never with these two names: "Do you know them through work, or did they ask for your emails?" Through work is b2b_prospecting, asked for them is opt_in.'),
+      import_status: op('import.get', 'An import with its counts: { importJobId }, as import gives it.'),
       company: op('organizations.get', 'One company: { organizationId }.'),
       timeline: op('people.timeline', 'One person\'s timeline: messages, stage changes, deals, bookings: { personId }.'),
       duplicates: op('people.duplicates.list', 'People who look like the same person.'),
       merge: op('people.merge', 'Merge two people into one.'),
       undo_merge: op('people.merge.undo', 'Undo a merge.'),
-      suppress: op('suppression.add', 'Do not contact: suppress a person or an address.'),
+      suppress: op('suppression.add', 'Do not contact an address any more: { channel: "email", address }. When somebody asks for that, do it at once.'),
       export_person: op('privacy.export_person', 'Everything stored about one person: { personId }.'),
       export: op('people.export', 'People as CSV: { personIds } (a selection) or the people filters (q, stage, listId, …), every match across pages up to 5000 (truncated: true past that), with do-not-contact status.'),
       snapshot_list: op('lists.snapshot', 'Freeze a live list into a fixed one: { listId }.'),
@@ -170,7 +174,7 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
     name: 'campaign',
     title: 'Campaigns',
     description:
-      'Write a campaign and launch it: create, update steps, activate, pick senders, then launch_create, launch_review, launch_submit (a person approves), launch_get. Also enrollments, and the human steps of outreach: messages sent by hand, LinkedIn tasks and call-backs.',
+      'Write a campaign and launch it: create, update steps, activate, pick senders, then launch_create, launch_review, launch_submit (after the person\'s yes), launch_get. Also enrollments, and the human steps of outreach: messages sent by hand, LinkedIn tasks and call-backs.',
     visibleTo: 'all',
     hints: CHANGES_OUTSIDE,
     operations: Object.fromEntries<Operation>([
@@ -181,10 +185,10 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
       ['activate', op('campaigns.activate', 'Publish the draft as the live version; a launch needs it.')],
       ['step_types', op('campaigns.step_types', 'The step kinds the installed tools add.')],
       ['senders', op('campaigns.senders', 'Per channel, the mailboxes and sending tools that can run this campaign: { campaignId }.')],
-      launch('create', 'A launch: { campaignId, target, senders, limits? }.'),
+      launch('create', 'A launch: { campaignId, target: { listId } or { personIds }, senders: [{ channel: "email", via: "mailbox", accountIds: ["…"] }], limits? }; the operation senders gives the ids. A sending tool instead of a mailbox: { channel, via: "tool", toolId }.'),
       launch('review', 'Render and check every message: { launchId }.'),
       launch('messages', 'The exact copy per person: { launchId }.'),
-      launch('submit', 'Ask a person to approve: { launchId, contentHash }.'),
+      launch('submit', 'The last step: { launchId, contentHash }. In the approval mode within_limits this STARTS sending at once, in the others it asks for an approval: first show who gets it, the text and the most it can cost, and get a yes.'),
       launch('get', 'One launch with its status: { launchId }.'),
       launch('list', 'Every launch, or one campaign\'s.'),
       launch('pause', 'Pause a running launch.'),
@@ -192,7 +196,8 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
       launch('cancel', 'Cancel a launch.'),
       launch('remove_recipient', 'Take one person out of a launch: { launchId, personId }.'),
       ['enrollments', op('enrollments.list', 'Who is enrolled, and where they are in the steps.')],
-      ['enroll', op('campaigns.enroll', 'Enroll people in a campaign: { campaignId, personIds, ... }.')],
+      ['enroll', op('campaigns.enroll', 'NOT needed for a launch: launch_create takes the people itself, and whoever is enrolled here is left out of a launch of the same campaign. Only to put somebody into a running campaign without a launch: { campaignId, personIds, ... }.')],
+      ['unenroll', op('campaigns.unenroll', 'Take somebody out again: { enrollmentId } (from enrollments).')],
       ['hand_message', op('outreach.hand.message', 'The first email filled in for one person, for the user to send themselves: { personId, campaignId? }. Sends nothing.')],
       ['hand_sent', op('outreach.hand.sent', 'Record that the user wrote to a person by hand: { personId, campaignId?, outcome?: sent | replied | no_reply }. replied also stops the campaigns that still write to this person.')],
       ['tasks', op('linkedin_outreach.tasks_list', 'The LinkedIn task queue (the linkedin-outreach tool).')],
@@ -227,6 +232,15 @@ export const WORKFLOW_TOOLS: readonly WorkflowTool[] = [
     visibleTo: 'all',
     hints: CHANGES_OUTSIDE,
     operations: PROSPECT_OPERATIONS,
+    fields: {
+      limit: { type: 'integer' },
+      confirmedCount: { type: 'integer' },
+      maxMicros: { type: 'integer' },
+      maxCostUsd: { type: 'number' },
+      resultIds: { type: 'array', items: { type: 'string' } },
+      attestation: { type: 'object' },
+      target: { type: 'object' },
+    },
     adapter: prospectAdapter,
   },
   {
@@ -305,10 +319,69 @@ function mayRun(def: ActionDef<any, any> | undefined, principal: Principal): boo
   }
 }
 
-function inputSchemaOf(tool: WorkflowTool): Record<string, unknown> {
+type FieldType = { type: 'array'; items: { type: string } } | { type: 'object' | 'number' | 'integer' | 'boolean' };
+const PLAIN_TYPES: ReadonlySet<string> = new Set(['object', 'number', 'integer', 'boolean']);
+
+/** The one JSON type a schema allows, also through a choice of several shapes of it; undefined when there are more. */
+function typeOf(schema: unknown): string | undefined {
+  const { type, anyOf, oneOf } = (schema ?? {}) as { type?: unknown; anyOf?: unknown[]; oneOf?: unknown[] };
+  if (typeof type === 'string') return type;
+  const types = new Set((anyOf ?? oneOf ?? []).map(typeOf));
+  return types.size === 1 ? [...types][0] : undefined;
+}
+
+/** The type of a field when it is a list, an object, a number or a yes/no and nothing else; null when it may be text or a choice. */
+function fieldType(schema: unknown): FieldType | null {
+  const type = typeOf(schema);
+  if (type === 'array') {
+    const items = typeOf((schema as { items?: unknown }).items);
+    return items === undefined ? null : { type, items: { type: items } };
+  }
+  return type !== undefined && PLAIN_TYPES.has(type) ? { type: type as 'object' } : null;
+}
+
+const typesOf = new WeakMap<ActionDef<any, any>, Record<string, FieldType | null>>();
+
+/** `fieldType` of every field of an action, worked out once: a server is built for each request. */
+function fieldTypes(deps: AppDeps, def: ActionDef<any, any>): Record<string, FieldType | null> {
+  let types = typesOf.get(def);
+  if (!types) {
+    const { properties } = deps.registry.describe(def.id).inputSchema as { properties?: Record<string, unknown> };
+    types = Object.fromEntries(Object.entries(properties ?? {}).map(([name, s]) => [name, fieldType(s)]));
+    typesOf.set(def, types);
+  }
+  return types;
+}
+
+/** Per action, the fields only a person may fill in: an assistant that sends one is refused, so `typedFields` never names them. */
+export const PERSON_ONLY_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  'campaigns.launches.submit': ['approve'],
+  'policy.settings.update': ['agentMayApproveOutbound'],
+  'tools.connect': ['allowNewPermissions'],
+};
+
+/**
+ * The fields of a tool's operations that are not text, with their type: without it some models send a list or a number
+ * as text (input.ts reads that too). A field whose type differs between two operations is left out.
+ */
+function typedFields(deps: AppDeps, tool: WorkflowTool): Record<string, FieldType> {
+  const found = new Map<string, FieldType | null>(Object.entries(tool.fields ?? {}));
+  for (const { action } of tool.adapter ? [] : Object.values(tool.operations)) {
+    const def = deps.registry.get(action);
+    if (!def) continue;
+    for (const [name, type] of Object.entries(fieldTypes(deps, def))) {
+      if (PERSON_ONLY_FIELDS[action]?.includes(name)) continue;
+      const known = found.get(name);
+      found.set(name, known === undefined || JSON.stringify(known) === JSON.stringify(type) ? type : null);
+    }
+  }
+  return Object.fromEntries([...found].filter((f): f is [string, FieldType] => f[1] !== null && f[0] !== 'operation'));
+}
+
+function inputSchemaOf(deps: AppDeps, tool: WorkflowTool): Record<string, unknown> {
   return {
     type: 'object',
-    properties: { operation: { type: 'string', enum: Object.keys(tool.operations) } },
+    properties: { operation: { type: 'string', enum: Object.keys(tool.operations) }, ...typedFields(deps, tool) },
     required: ['operation'],
     additionalProperties: true,
   };
@@ -323,7 +396,7 @@ function descriptionOf(tool: WorkflowTool): string {
 export function registerWorkflowTools(server: McpServer, deps: AppDeps, principal: Principal): void {
   const execDeps = executeDepsOf(deps);
   const ctx: AdapterCtx = {
-    run: (actionId, input) => executeAction(execDeps, actionId, input, principal),
+    run: async (actionId, input) => shortFor(actionId, await executeAction(execDeps, actionId, inputFor(deps.registry.get(actionId), input), principal)),
     action: (actionId) => deps.registry.get(actionId),
   };
   const nextDef = deps.registry.get(NEXT_TOOL.action);
@@ -347,7 +420,7 @@ export function registerWorkflowTools(server: McpServer, deps: AppDeps, principa
       {
         title: tool.title,
         description: descriptionOf(tool),
-        inputSchema: fromJsonSchema<Record<string, unknown>>(inputSchemaOf(tool), passThrough),
+        inputSchema: fromJsonSchema<Record<string, unknown>>(inputSchemaOf(deps, tool), passThrough),
         annotations: tool.hints,
       },
       async (args) => {

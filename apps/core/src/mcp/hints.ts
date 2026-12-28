@@ -36,6 +36,9 @@ function source(input: Record<string, unknown> | undefined): { sourceId: string;
   return sourceId && toolId ? { sourceId, toolId } : null;
 }
 
+/** How many people the prefilled `start` fetches at most: every one is paid for, and the person says how many they want. */
+const SUGGESTED_FETCH = 25;
+
 const setupStatus = (why: string): Hint => ({ tool: 'setup', arguments: { operation: 'status' }, why });
 const nextStep = (why: string): Hint => ({ tool: 'next', arguments: {}, why });
 
@@ -50,10 +53,21 @@ export const HINTS: Record<string, HintFn> = {
     const toolId = id(o.id);
     if (!toolId) return null;
     if (o.state === 'active') return setupStatus('The tool is active; see what is still missing.');
+    const provider = (Array.isArray(o.providers) ? o.providers : []).map(obj).find((p) => p.id === o.recommendedProviderId);
+    const vendor = id(provider?.vendor);
+    const asks = Object.keys(obj(obj(provider?.credentialSchema).properties));
+    // One key and nothing else: the link for it. Every other case is explained by the tool's own status.
+    if (o.state !== 'needs_key' || provider?.needsKey !== true || vendor === null || !asks.every((f) => f === 'apiKey' || f === 'api_key')) {
+      return {
+        tool: 'manage_tools',
+        arguments: { operation: 'status', id: toolId },
+        why: 'The tool is added and not working yet; its status says what is missing. What a provider asks for (credentialSchema) goes in through manage_tools key_link, credentialName vendor.<vendor>.',
+      };
+    }
     return {
       tool: 'manage_tools',
-      arguments: { operation: 'connect', id: toolId },
-      why: 'Connect a provider: save its key and run the check in one call.',
+      arguments: { operation: 'key_link', credentialName: `vendor.${vendor}`, kind: 'api_key', label: 'API key', fields: [{ name: 'api_key', label: 'API key', secret: true }] },
+      why: 'The tool needs a key. Make this call first: it returns a one-time link where the person enters the key, and saving it connects the tool.',
     };
   },
   'tools.connect': () => nextStep('See the next step now that the tool is connected.'),
@@ -66,8 +80,8 @@ export const HINTS: Record<string, HintFn> = {
     if (!src || !searchId || n === null || n === 0) return null;
     return {
       tool: 'prospect',
-      arguments: { operation: 'start', ...src, searchId, confirmedCount: n },
-      why: 'First tell the person the count and the cost and get a yes: this can spend money without another question. It spends what the estimate showed, at most.',
+      arguments: { operation: 'start', ...src, searchId, confirmedCount: n, limit: Math.min(n, SUGGESTED_FETCH) },
+      why: 'limit is how many people are fetched and paid for: set it to the number the person wants, because a search starts only once per estimate. First tell them the count and the cost and get a yes: this can spend money without another question.',
     };
   },
   'prospect.start': (out, input) => {
@@ -80,11 +94,12 @@ export const HINTS: Record<string, HintFn> = {
       why: 'Follow the run until it has results; it moves on the server within the cost confirmed at its start.',
     };
   },
-  'prospect.save': () => ({
-    tool: 'campaign',
-    arguments: { operation: 'create' },
-    why: 'The people are in Contacts; write a campaign to reach them.',
-  }),
+  'prospect.save': (out) => {
+    const { saved } = obj(out);
+    return nextStep(
+      Array.isArray(saved) && saved.length > 0 ? 'They are in Contacts; see the next step.' : 'Nothing was saved: skipped and failed say why. Tell the person, then see the next step.',
+    );
+  },
   'campaigns.create': (out) => {
     const o = obj(out);
     const campaignId = id(o.id);
@@ -138,7 +153,7 @@ export const HINTS: Record<string, HintFn> = {
     return {
       tool: 'campaign',
       arguments: { operation: 'launch_submit', launchId, contentHash },
-      why: 'Every message is ready; submit the launch for approval.',
+      why: 'Every message is ready. First show the person who gets it, the text and the most it can cost, and get a yes: in the approval mode within_limits this call STARTS sending at once, in the others it asks for an approval.',
     };
   },
   'campaigns.launches.submit': (out) => {
@@ -181,13 +196,19 @@ export function hintForResult(key: string, value: unknown, input?: Record<string
   return (fn ? fn(output, input) : null) ?? pendingApproval(output);
 }
 
-/** The hint for a failed call: a ticket to wait on, or a cap to look at. */
+/** The hint for a failed call: a ticket to wait on, a tool to add, the schema of the call, or a cap to look at. */
 export function hintForError(err: unknown): Hint | null {
   if (!(err instanceof ZtrError)) return null;
   if (err.code === 'approval_required') {
     const approvalId = id(obj(err.details).approvalId);
     return approvalId ? getApproval(approvalId) : null;
   }
+  // `state: null`: the tool was never added, or was removed.
+  const missing = err.code === 'tool_inactive' && obj(err.details).state === null ? id(obj(err.details).toolId) : null;
+  if (missing !== null) return { tool: 'manage_tools', arguments: { operation: 'install', id: missing }, why: 'This needs a tool that is not added yet. Tell the person what it is for, add it with this call, then connect it.' };
+  // The executor's own words (registry/execute.ts); the issues beside it name the fields, the schema the way out.
+  const refused = err.code === 'invalid_input' ? id(/^invalid input for "([^"]+)"$/.exec(err.message)?.[1]) : null;
+  if (refused !== null) return { tool: 'describe_action', arguments: { id: refused }, why: 'Its inputSchema shows which fields this call takes and of which type. Correct the call, do not repeat it unchanged.' };
   if (err.code === 'budget_exceeded') {
     return { tool: 'setup', arguments: { operation: 'limits' }, why: 'There is not enough left for this: see the spending limit and what is left. Only a person raises it or switches it off, in the web app.' };
   }

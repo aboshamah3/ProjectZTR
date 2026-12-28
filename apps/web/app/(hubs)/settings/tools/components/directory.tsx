@@ -545,6 +545,9 @@ export function ToolsDirectory() {
         ))}
       </div>
     );
+  } else if (cards.length === 0 && tools.data === undefined) {
+    // The error above says it; "nothing matches" would be wrong.
+    body = null;
   } else if (cards.length === 0) {
     body = (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-10 text-center" data-testid="tools-empty">

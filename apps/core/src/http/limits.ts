@@ -19,7 +19,7 @@ export const AUTH_REQUESTS_PER_IP: WindowLimit = { limit: 10, windowMs: 60_000 }
 export const PAIRING_STARTS_PER_IP: WindowLimit = { limit: 10, windowMs: 60_000 };
 export const PAIRING_COLLECTS_PER_IP: WindowLimit = { limit: 60, windowMs: 60_000 };
 export const PAIRING_ANSWERS_PER_IP: WindowLimit = { limit: 30, windowMs: 60_000 };
-/** First-run claim attempts, right or wrong. */
+/** First-run claims, and password resets, each counted on its own; right or wrong. */
 export const CLAIM_REQUESTS_PER_IP: WindowLimit = { limit: 10, windowMs: 60_000 };
 export const SECRET_LINK_REQUESTS_PER_TOKEN: WindowLimit = { limit: 5, windowMs: 60_000 };
 /** A pg-boss job in `active` for longer than this marks the instance degraded. */
@@ -103,7 +103,7 @@ export function mountPairingRateLimits(app: Hono<AppEnv>): void {
   app.use('/api/v1/pairing/answer', answers);
 }
 
-/** `POST /api/v1/system/claim`: the setup token cannot be guessed at speed. */
+/** `POST /api/v1/system/claim` and `/reset-password`: the token of a one-time link cannot be guessed at speed. */
 export const claimRateLimit = (rl: WindowLimit = CLAIM_REQUESTS_PER_IP): MiddlewareHandler<AppEnv> => perClientIp(rl);
 
 /** `/s/:token`: per link token, whatever the client address. The token is hashed, never kept. */

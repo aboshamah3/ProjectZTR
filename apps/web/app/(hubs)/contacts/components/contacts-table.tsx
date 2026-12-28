@@ -155,7 +155,7 @@ export function ContactsTable() {
 
   // The linked person when they are not on this page: fetched by id and shown first.
   const pageRows = useMemo<ContactRow[]>(() => list.data?.people ?? [], [list.data]);
-  const missing = openId !== null && list.isSuccess && !pageRows.some((r) => r.id === openId) ? openId : null;
+  const missing = openId !== null && list.data !== undefined && !pageRows.some((r) => r.id === openId) ? openId : null;
   const pinned = useQuery({
     queryKey: actionKey('people.list', { personIds: [missing], limit: 1 }),
     queryFn: () => api.run('people.list', { personIds: [missing!], limit: 1 }),
@@ -552,7 +552,8 @@ export function ContactsTable() {
             </div>
           </CardHeader>
 
-          {list.isError ? (
+          {/* A failed refresh keeps the contacts already shown; the next one comes by itself. */}
+          {list.isError && (list.data === undefined || isPermissionError(list.error)) ? (
             <div className="px-5 pb-5">
               <Alert variant="destructive" appearance="light">
                 <AlertTitle>{isPermissionError(list.error) ? PERMISSION_TEXT : "Couldn't load your contacts."}</AlertTitle>
@@ -609,10 +610,10 @@ export function ContactsTable() {
         <Sheet open={openId !== null} onOpenChange={(o) => (o ? null : toggle(null))}>
           <SheetContent
             side="right"
-            className="inset-0 h-dvh w-full max-w-none gap-0 overflow-y-auto p-0 sm:max-w-none"
+            className="inset-0 h-dvh w-full max-w-none gap-0 p-0 sm:max-w-none"
             data-testid="contact-sheet"
           >
-            <SheetHeader className="sticky top-0 z-10 border-b bg-background px-5 py-4 pe-12 text-start">
+            <SheetHeader className="shrink-0 border-b px-5 py-4 pe-12 text-start">
               <SheetTitle dir="auto" className="line-clamp-2 wrap-anywhere">
                 {openRow ? rowName(openRow) : 'Contact'}
               </SheetTitle>
@@ -620,7 +621,11 @@ export function ContactsTable() {
                 {openRow?.company || 'Contact details'}
               </SheetDescription>
             </SheetHeader>
-            {openId ? <div id={`contact-panel-${openId}`}>{details(openId)}</div> : null}
+            {openId ? (
+              <div id={`contact-panel-${openId}`} className="min-h-0 flex-1 overflow-y-auto">
+                {details(openId)}
+              </div>
+            ) : null}
           </SheetContent>
         </Sheet>
       ) : null}

@@ -241,7 +241,7 @@ GIT_TERMINAL_PROMPT=0 git fetch --quiet --tags origin || refuse "could not get t
 NEW_VERSION="$TO"
 if [ -z "$NEW_VERSION" ]; then
   NEW_VERSION="$(git tag --list 'v*' | sed 's/^v//' | while read -r v; do if is_version "$v"; then echo "$v"; fi; done | newest)"
-  [ -n "$NEW_VERSION" ] || refuse "no release was found."
+  [ -n "$NEW_VERSION" ] || refuse "there is no numbered version to install. To get newer code, run this in $ROOT: ./ztr backup && git pull && git -C tools pull && ./install.sh"
 fi
 TAG="refs/tags/v$NEW_VERSION"
 git rev-parse --verify --quiet "$TAG^{commit}" >/dev/null || refuse "there is no release $NEW_VERSION."

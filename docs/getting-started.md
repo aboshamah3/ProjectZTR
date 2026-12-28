@@ -1,6 +1,6 @@
 # Getting started
 
-ZTR (ProjectZTR, Zero-To-Revenue) helps you find your first customers. You talk to your AI assistant; ZTR keeps the
+ZTR (ProjectZTR, Zero-to-Revenue) helps you find your first customers. You talk to your AI assistant; ZTR keeps the
 contacts, sends the messages and shows the results. The web pages are there to look, to decide and to set your limits.
 
 ## Install it
@@ -80,9 +80,9 @@ Send yourself the test mail first and look in the spam folder too. Campaigns fro
 your own for ZTR, because of the link to unsubscribe. A postal address is optional: if you give your assistant one, it
 is printed under that link. Some countries require it. Each mailbox has a daily cap. No mailbox for this yet? You can buy one through ZTR: [mailbox providers](tools/mailbox-providers.md).
 
-**A sending service.** VoyCiv is the one ZTR suggests first. It is a separate service with its own account and price:
-sign up at <https://voyciv.com>, sign in at <https://app.voyciv.com> and create an API key there. Then open Settings,
-Tools & integrations, VoyCiv, and enter the key. VoyCiv comes with the Cold Email module. See [VoyCiv](tools/voyciv.md) and the [others](tools/sequencers.md).
+**A sending service.** The Cold Email module works with Instantly, Smartlead, lemlist and VoyCiv. Each is a separate
+service with its own account and price. Make an account there, create an API key, open Settings, Tools & integrations,
+choose the service and enter the key. The steps for each: [Cold Email](tools/sequencers.md) and [VoyCiv](tools/voyciv.md).
 
 Keys are stored encrypted and are never shown again in full. Your assistant can also give you a link that works once,
 where you enter a key without pasting it into the chat.
@@ -99,22 +99,20 @@ Run these in the folder where you installed ZTR. `./ztr` lists all commands, and
 | `./ztr status` | says whether ZTR runs, which version, and its address |
 | `./ztr next` | what to do next (after the guided setup) |
 | `./ztr connect` | how to connect an assistant |
+| `./ztr reset-password` | prints a link where the owner chooses a new password. It works once, for an hour. Every browser is signed out; assistants stay connected |
 | `./ztr address set <address>` | changes the address of your ZTR ([what that breaks](install.md#addresses)) |
 
 ### Updates
 
-When a new version is out, Settings says so: a dot next to **Workspace**, and the card **Updates** with what is new.
-ZTR looks once a day; you can switch that off. Nothing is installed until you, the owner, press **Install**. If the card
-shows a command instead of the button, run it on the server:
+To get newer code, run this in the folder of ZTR:
 
 ```sh
-./ztr upgrade
+./ztr backup && git pull && git -C tools pull && ./install.sh
 ```
 
-Both make a backup first, and go back to the old version by themselves when something fails. ZTR is away for a few
-minutes. **New versions of your modules (tools) appear on the same card by themselves**, with a button to update them ([how](updates.md#updates-of-tools)).
-Your assistant can tell you that a new version is out; it cannot install it. Did you build ZTR yourself? Then use
-`./ztr upgrade --build`. Everything about updates: [updates.md](updates.md).
+It makes a backup, gets the newer code, builds it and starts it; your data stays. Then open Settings, Workspace, Updates and
+modules and update the modules you use. More about it: [updates.md](updates.md#getting-newer-code). The button **Install** and
+`./ztr upgrade` are for numbered versions.
 
 ### Backups
 

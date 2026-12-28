@@ -16,6 +16,7 @@ import {
   PREFERRED_EMAIL_TOOL,
   STEPS,
   VOYCIV_WAITING,
+  failedRunSkipId,
   type Goal,
   type NextOutput,
   type NextState,
@@ -253,7 +254,7 @@ function continueLaunch(s: SalesState, l: SalesState['launches'][number]): Resol
     if (l.contentHash && l.ready === 0) return out(goal, 'blocked', STEPS.launchEmpty(l));
     if (l.declined) return out(goal, 'needs_input', STEPS.launchDeclined(l));
     if (l.contentHash && l.refusal) return out(goal, 'blocked', STEPS.launchRefused(l));
-    if (l.contentHash) return out(goal, 'ready', STEPS.submitLaunch(l));
+    if (l.contentHash) return out(goal, 'ready', STEPS.submitLaunch(l, s.limits?.approvalMode !== 'within_limits'));
     return out(goal, 'ready', STEPS.reviewLaunch(l));
   }
   return out(goal, 'running', STEPS.launchStatus(l));
@@ -318,6 +319,7 @@ const LINE_OF: Partial<Record<StepId, Line>> = {
   review_launch: 'last',
   fix_flags: 'last',
   submit_launch: 'last',
+  start_launch: 'last',
   launch_empty: 'last',
   launch_refused: 'last',
   launch_declined: 'last',
@@ -362,8 +364,8 @@ function decide(state: SalesState): Resolved {
     return out('launch_campaign', 'waiting_approval', STEPS.approval(ticket.approvalId), others.map((t) => ({ id: `approval:${t.approvalId}`, title: t.title })));
   }
 
-  // (3) a failed or stopped run
-  const run = state.failedRuns[0];
+  // (3) a failed or stopped run the person has not put aside
+  const run = state.failedRuns.find((r) => !state.skipped.includes(failedRunSkipId(r.runId)));
   if (run) {
     const launch = run.kind === 'launch' || (run.toolId === null && run.kind === undefined);
     return out(launch ? 'launch_campaign' : 'find_prospects', 'blocked', STEPS.failedRun(state, run));

@@ -7,8 +7,8 @@ import { cn } from '@/lib/utils';
 import { Menubar, MenubarMenu, MenubarTrigger } from '@/components/ui/menubar';
 
 const TONES = {
-  /** The main menu: the current page in full-strength text. */
-  plain: 'text-muted-foreground hover:text-foreground focus:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground',
+  /** The main menu: the current page in full-strength text. All of it fits a narrow phone. */
+  plain: 'max-sm:px-2 text-muted-foreground hover:text-foreground focus:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground',
   /** Sections inside a page: the current one in the accent green. */
   accent:
     'text-secondary-foreground hover:text-primary-accent focus:text-primary-accent aria-[current=page]:border-primary-accent aria-[current=page]:text-primary-accent',
@@ -50,7 +50,7 @@ export function NavbarMenu({
               asChild
               aria-haspopup={undefined}
               aria-expanded={undefined}
-              className={cn('rounded-none border-b-2 border-transparent bg-transparent! py-3.5 whitespace-nowrap', TONES[tone])}
+              className={cn('rounded-none border-b-2 border-transparent bg-transparent! py-3.5 whitespace-nowrap focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', TONES[tone])}
             >
               <Link href={item.path} aria-current={item.path === activePath ? 'page' : undefined} onKeyDown={followLink}>
                 {item.title}

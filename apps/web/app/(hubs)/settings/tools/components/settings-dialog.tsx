@@ -254,7 +254,7 @@ export function ToolSettingsDialog({
           data-testid={`settings-dialog-${tool.id}`}
           className={cn(
             'gap-0 overflow-hidden p-0',
-            'max-sm:inset-0 max-sm:h-dvh max-sm:max-w-none max-sm:translate-none max-sm:border-0',
+            'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-none max-sm:border-0',
             'sm:max-h-[85dvh]',
             wide ? 'sm:max-w-[min(60rem,calc(100vw-3rem))]' : 'sm:max-w-xl',
           )}

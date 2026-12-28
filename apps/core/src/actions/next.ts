@@ -9,7 +9,7 @@ import { ZtrError, defineAction, type ActionDef } from '@ztr/sdk';
 import { schema, withWorkspace, type Db } from '@ztr/db';
 import type { ExecuteDeps } from '../registry/execute.js';
 import { toolRuntimeFromEnv, type ToolRuntime } from '../tools/install.js';
-import { GOALS, PLAN_MAX, SKIPPABLE_STEPS } from '../next/candidates.js';
+import { GOALS, PLAN_MAX, SKIPPABLE_STEPS, maySkip } from '../next/candidates.js';
 import { resolve } from '../next/resolve.js';
 import { loadSalesState } from '../next/selectors.js';
 import { wizardCtx } from '../wizard/engine.js';
@@ -88,7 +88,7 @@ export function nextActions(deps: ExecuteDeps & { modules?: ToolRuntime }): Acti
       version: 1,
       title: 'What to do next',
       description:
-        'The one next step, free to call. Call it first and again after every step: say its plain text, ask its one question (ask), wait for the answer, then make its call. ' +
+        'The one next step, free to call. Call it first and again after every step: say its plain text, ask its one question (ask), wait for the answer, then make its call. When human.where is secure_link or provider_signin, make the call FIRST: it returns the link that the person opens. ' +
         'Input { goal? } with goal setup, find_prospects, launch_campaign, handle_replies or review_deals; without a goal it picks: a problem, a pending approval, waiting replies, then the way to the first customers (describe the product, a first message, people, how to send, a first small campaign). ' +
         'Output { goal, state, step: { id, title, why, plain, ask, call: { tool, arguments } | null, fill, repeat, needs, withoutIt, skip, human: { reason, where } | null, cost } | null, plan, alsoWaiting, since }. state is needs_input, needs_connection, ready, waiting_approval, running, blocked or idle. ' +
         'call is the exact MCP tool call (flat { operation, ...input }); fill names the paths in it that still hold a <placeholder> for the answer (a call with one left is refused); repeat means one call per answer. ' +
@@ -132,14 +132,14 @@ export function nextActions(deps: ExecuteDeps & { modules?: ToolRuntime }): Acti
       version: 1,
       title: 'Put a next step aside',
       description:
-        'Puts one step of system.next aside: { step } with the step id it returned. next then moves on and does not suggest that step again. Problems, approvals and work under way cannot be put aside. Returns every step put aside so far. Nothing is installed, sent or deleted, and the work itself can still be done at any time.',
+        'Puts one step of system.next aside: { step } with the step id it returned. next then moves on and does not suggest that step again. Problems, approvals and work under way cannot be put aside, except one failed run. Returns every step put aside so far. Nothing is installed, sent or deleted, and the work itself can still be done at any time.',
       input: SystemNextSkipInput,
       output: SystemNextSkipOutput,
       effects: ['write'],
       permissions: ['system:manage'],
       idempotent: true,
       async handler(ctx, input) {
-        if (!(SKIPPABLE_STEPS as ReadonlySet<string>).has(input.step)) {
+        if (!maySkip(input.step)) {
           throw new ZtrError('invalid_input', `"${input.step}" is not a step that can be put aside`, { fields: ['step'], steps: [...SKIPPABLE_STEPS] });
         }
         // The row exists, then is locked: two skips at once both count.

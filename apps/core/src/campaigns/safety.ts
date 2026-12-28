@@ -124,7 +124,7 @@ const OLD_COUNTRY_RULE = 'This person was left out under a country rule that ZTR
 const LAUNCH_PLAIN: Readonly<Record<string, string>> = {
   removed: 'You took this person out of this launch.',
   already_enrolled:
-    'This person is still in a running campaign, or a sending tool may still be writing to them after a launch it did not confirm. Check that your sending tool is connected and not paused, then try again in a few minutes.',
+    'This person is still in this campaign, or a sending tool may still be writing to them after a launch it did not confirm. Check that your sending tool is connected and not paused, then try again in a few minutes. Somebody who was put into the campaign without a launch has to be taken out of it first (unenroll); then make the launch again.',
   already_written: 'This person already got this message, or may have got it, so it is not sent to them again. To write to them again, start a new campaign with a different text.',
   message_limit:
     'With this campaign, this person would get more messages from your sending tool than you allow for one person, so they are left out. Try again when the older messages no longer count, or allow more messages per person for that tool.',

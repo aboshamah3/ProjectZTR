@@ -251,7 +251,7 @@ export function dispatchActions(
     version: 1,
     title: 'Draft a message on another channel',
     description:
-      'Drafts a WhatsApp, Telegram, voice or LinkedIn message to a person as a dispatch awaiting human approval. The policy gate runs now and again before sending (it needs a live permission grant for that channel and purpose; cold B2B outreach is email-only), and the message goes out only through that channel\'s tool once a human approves it.',
+      'Creates a WhatsApp, Telegram, voice or LinkedIn message to a person. An owner\'s assistant SENDS it with this call, unless the approval mode is ask_every: show the person the exact text and get a yes first. For everybody else, and in ask_every, it waits for a human approval. The policy gate runs now and again before sending (it needs a live permission grant for that channel and purpose; cold B2B outreach is email-only), and the message goes out only through that channel\'s tool.',
     input: DispatchChannelCreateInput,
     output: DispatchChannelCreateOutput,
     effects: ['write', 'spend'],

@@ -28,6 +28,8 @@ const SCOPE_TEXT: Record<string, string> = {
 const OPERATOR_WARNING =
   'Operator access is full control of the workspace. Only approve it for an assistant or app you trust completely; you can revoke it later.';
 
+const NOT_ANSWERED = 'Your answer did not get through. Try again, or start the connection again from your assistant.';
+
 const NAME_LIMIT = 60;
 /** Control characters, soft hyphen, zero-width and text-direction characters. */
 const UNSEEN = /[\u0000-\u001F\u007F-\u009F\u00AD\u061C\u200B-\u200F\u2028-\u202E\u2060-\u2069\uFEFF]/g;
@@ -141,24 +143,24 @@ function ConsentRequest({ params, returnsTo }: { params: Params; returnsTo: Retu
   const { client, retry } = useClient(clientId);
   const [pending, setPending] = useState<'accept' | 'deny' | null>(null);
   const [answered, setAnswered] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   async function decide(accept: boolean) {
     setPending(accept ? 'accept' : 'deny');
-    setError(null);
+    setFailed(false);
     try {
       const { error: consentError } = await authClient.oauth2.consent({
         accept,
       });
       if (consentError) {
-        setError(consentError.message || 'Consent failed.');
+        setFailed(true);
         return;
       }
       // The auth client follows the address core returns by itself, an app's own scheme too. Opening it
       // here as well would send the browser to the assistant twice.
       setAnswered(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Consent failed.');
+    } catch {
+      setFailed(true);
     } finally {
       setPending(null);
     }
@@ -232,12 +234,12 @@ function ConsentRequest({ params, returnsTo }: { params: Params; returnsTo: Retu
         </Alert>
       )}
 
-      {error && (
+      {failed && (
         <Alert variant="destructive">
           <AlertIcon>
             <AlertCircle animated={false} />
           </AlertIcon>
-          <AlertTitle>{error}</AlertTitle>
+          <AlertTitle>{NOT_ANSWERED}</AlertTitle>
         </Alert>
       )}
 

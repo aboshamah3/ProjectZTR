@@ -55,7 +55,7 @@ so that nobody writes to this person again.
 
 ## Recommended option and why
 
-Our pick for Cold Email: **VoyCiv** (`voyciv`). Unlimited mailboxes, pay per email sent, and every reply comes back here.
+For Cold Email, setup suggests **VoyCiv** (`voyciv`) first. Unlimited mailboxes, pay per email sent, and every reply comes back here.
 
 Use it when you want sending spread over warmed-up mailboxes that VoyCiv
 manages, instead of sending from your own connected mailbox through the built-in campaigns.

@@ -3,7 +3,7 @@
 Sends your reviewed email sequences through VoyCiv, Instantly, Smartlead or lemlist, and brings every send,
 reply, bounce and unsubscribe back into ProjectZTR.
 
-**VoyCiv comes with this module.** It is our pick and the suggested sender, and has a page of its own:
+**VoyCiv comes with this module.** Setup suggests it first, and it has a page of its own:
 [voyciv.md](voyciv.md). This page is about the other three, for a team that already sends from one of them. You need
 only one of the four; ZTR does not ask for the key of one you do not use.
 
@@ -46,7 +46,7 @@ Tool id `sequencers`, kind `connector`, provides `sequence.run@1`, risk `medium`
 
 ## The recommended option and why
 
-Our pick for Cold Email is VoyCiv ([voyciv.md](voyciv.md)). Among the other three there is no pick.
+Setup suggests VoyCiv first ([voyciv.md](voyciv.md)). Among the other three nothing is preferred.
 **Instantly** (`instantly`) is the default: it is set up first. For sending, core suggests
 VoyCiv whenever it is active and can run the campaign. Pick the one your team already pays for.
 

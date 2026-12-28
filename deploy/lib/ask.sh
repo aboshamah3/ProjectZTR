@@ -72,7 +72,7 @@ ask_server_ip() { # a server without a domain gets <its public IP address>.sslip
 
 ask_start() { # the last question; everything before it only looked
   local get="download ZTR" ports http https where=""
-  [ "$DOWNLOAD" = 1 ] || get="build ZTR on this machine, which can take a while,"
+  [ "$DOWNLOAD" = 1 ] || get="build ZTR on this machine, which can take a quarter of an hour or longer,"
   if [ "$PLANNED" = 1 ]; then http="$ADDR_HTTP"; https="$ADDR_HTTPS"; ports="$ADDR_BIND"
   else
     http="$(addr_current ZTR_HTTP_PORT "$ENV_FILE")"; https="$(addr_current ZTR_HTTPS_PORT "$ENV_FILE")"

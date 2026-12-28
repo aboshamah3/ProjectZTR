@@ -34,7 +34,8 @@ const dateOf = (v: unknown): string | null => (typeof v === 'string' ? v : v ins
 /** The person's OAuth consents (the assistants they allowed), with each client's name. */
 async function loadConsents(): Promise<(Consent & { name: string })[]> {
   const r = (await authClient.$fetch('/oauth2/get-consents', { method: 'GET' })) as FetchResult<unknown>;
-  if (r.error || !Array.isArray(r.data)) return [];
+  if (r.error) throw new Error('consents not loaded');
+  if (!Array.isArray(r.data)) return [];
   const consents: Consent[] = r.data.flatMap((c) =>
     isObj(c) && typeof c.id === 'string' && typeof c.clientId === 'string'
       ? [
@@ -61,7 +62,8 @@ async function loadConsents(): Promise<(Consent & { name: string })[]> {
 
 /**
  * The assistants this person allowed (their OAuth consents), when there are any. Real
- * authorization data only: nothing shows until an assistant has signed in and been allowed.
+ * authorization data only: nothing shows until an assistant has signed in and been allowed, but a
+ * list that did not load says so, since it may hold one the person wants to disconnect.
  */
 export function ConnectedAssistants() {
   const q = useQuery({ queryKey: ['oauth-consents'], queryFn: loadConsents, retry: false });
@@ -79,6 +81,16 @@ export function ConnectedAssistants() {
         onError: (e) => toast.error(e.message || 'Could not disconnect the assistant.'),
       },
     );
+  if (q.isError && q.data === undefined) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 text-sm" role="alert">
+        <span className="text-destructive">Couldn&apos;t load the assistants you allowed.</span>
+        <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
   if (!q.data || q.data.length === 0) return null;
   return (
     <details className="text-sm" data-testid="connected-assistants">

@@ -68,29 +68,37 @@ answer `tool_inactive` until that tool is installed and active.
 | Tool | Operation → action |
 |---|---|
 | `setup` | `status` → `system.describe`, `interview` → `wizard.next` with `step: "interview"` (always that step; `{ input }` answers it), `offer` → `offer.save` (`{ what, whoFor, problem }`, the whole offer in one call, plus `outcome`, `proof`, `callToAction`, `tone`, `exclusions` when known; calls no AI and is free; `guesses` in the answer names what was filled in, for the person to check), `skip` → `system.next.skip` (`{ step }`, the id of a step of `next`; see What to do next), `connections` → `connections.list`, `update_status` → `system.update.get` (reading only, see Updates of ZTR), `limits` → `limits.get`, `set_limits` → `limits.update`, `ai_providers` → `ai.providers`, `ai_models` → `ai.models`, `ai_configure` → `ai.configure`, `usage` → `usage.summary`, `mailboxes` → `mailboxes.list`, `mailbox_connect` → `mailboxes.connect`, `mailbox_check` → `mailboxes.check`, `mailbox_test` → `mailboxes.send_test` (one short test mail, only to the owner's own sign-in address; called again within a minute it answers with that mail and sends no second one), `mailbox_pause` → `mailboxes.pause`, `mailbox_resume` → `mailboxes.resume` (each `{ id }`, the mailbox id), `mailbox_cap` → `mailboxes.update_cap` (`{ id, dailyCap }`; lowering only; raising is a person's, in the web app), `policy` → `policy.settings.get`, `set_policy` → `policy.settings.update` (time zone and how keys are entered; a later time zone change and `secretEntry: "direct"` are a person's, in the web app. Sending hours, message limits and the postal address are `manage_tools set_sending_rules`), `auto_send_limits` → `auto_send_limits.list`, `close_auto_send_limit` → `auto_send_limits.close` (opening one is a person's), `rules` → `workflow_rules.rules.list`, `save_rule` → `workflow_rules.rules.save`, `delete_rule` → `workflow_rules.rules.delete`, `webhooks` → `workflow_rules.endpoints.list`, `save_webhook` → `workflow_rules.endpoints.save`, `delete_webhook` → `workflow_rules.endpoints.delete`, `test_webhook` → `workflow_rules.endpoints.test`, `deliveries` → `workflow_rules.deliveries.list` |
-| `manage_tools` | `find` → `tools.resolve` (exactly one of `{ capability }`, `{ goal }` or `{ query }`; a `query` may be a whole sentence and brings the nearest tools, at most five, best first), `list` → `tools.list`, `install` → `tools.install`, `connect` → `tools.connect`, `disconnect` → `tools.disconnect`, `set_default` → `tools.set_default`, `status` → `tools.status`, `options` → `tools.options`, `key_link` → `secrets.request_link`, `key_link_status` → `secrets.link_status`, `mailbox_signin` → `mailboxes.oauth_start`, `check` → `tools.check` (a paid deep check waits for a person), `pause` → `tools.pause`, `resume` → `tools.resume`, `upgrade` → `tools.upgrade` (over MCP it waits for a person's yes), `uninstall` → `tools.uninstall`, `delete_key` → `credentials.delete`, `sending_rules` → `tools.sending_rules.get`, `set_sending_rules` → `tools.sending_rules.update` (see Sending rules) |
-| `contacts` | `people` → `people.list`, `person` → `people.get`, `create_person` → `people.create`, `update_person` → `people.update`, `companies` → `organizations.list`, `create_company` → `organizations.create`, `lists` → `lists.list`, `create_list` → `lists.create`, `update_list` → `lists.update`, `add_to_list` → `lists.add_people`, `remove_from_list` → `lists.remove_people`, `list_preview` → `lists.preview`, `import_preview` → `import.csv.preview`, `import` → `import.csv.start` (with the basis `consent` it waits for a person's yes), `import_status` → `import.get`, `company` → `organizations.get`, `timeline` → `people.timeline`, `duplicates` → `people.duplicates.list`, `merge` → `people.merge`, `undo_merge` → `people.merge.undo`, `suppress` → `suppression.add`, `export_person` → `privacy.export_person` (needs `export:run`, which members lack), `snapshot_list` → `lists.snapshot`, `export` → `people.export` (needs `export:run`; see "Exporting contacts" below). Erasing a person (`privacy.erase_person`) stays a person's, in the web app. |
-| `campaign` | `list` → `campaigns.list`, `get` → `campaigns.get`, `create` → `campaigns.create` (made again while the draft is untouched, it answers with that draft), `update_steps` → `campaigns.update`, `activate` → `campaigns.activate`, `step_types` → `campaigns.step_types`, `senders` → `campaigns.senders`, `launch_create`, `launch_review`, `launch_messages`, `launch_submit`, `launch_get`, `launch_list`, `launch_pause`, `launch_resume`, `launch_cancel`, `launch_remove_recipient` → `campaigns.launches.<name>`, `enrollments` → `enrollments.list`, `enroll` → `campaigns.enroll`; writing by hand: `hand_message` → `outreach.hand.message` (`{ personId, campaignId? }`: the first email filled in for one person, for the user to send themselves; sends nothing; `allowed: false` with `plain` when there is none to give, for example for a person on the do-not-contact list, or when this app sent them the message itself, may have, or is about to), `hand_sent` → `outreach.hand.sent` (`{ personId, campaignId?, outcome? }` with `outcome` `sent`, the default, `replied` or `no_reply`: records it in the person's history, and `replied` stops the campaigns that still write to them); the human steps of outreach: `tasks` → `linkedin_outreach.tasks_list`, `tasks_due` → `linkedin_outreach.tasks_due`, `task_add` → `linkedin_outreach.task_add`, `task_complete` → `linkedin_outreach.task_complete` (done or skipped), `callback` → `tasks.callback.create` |
+| `manage_tools` | `find` → `tools.resolve` (exactly one of `{ capability }`, `{ goal }` or `{ query }`; a `query` may be a whole sentence and brings the nearest tools, at most five, best first), `list` → `tools.list` (short, see below), `install` → `tools.install`, `connect` → `tools.connect`, `disconnect` → `tools.disconnect`, `set_default` → `tools.set_default`, `status` → `tools.status`, `options` → `tools.options`, `key_link` → `secrets.request_link`, `key_link_status` → `secrets.link_status`, `mailbox_signin` → `mailboxes.oauth_start`, `check` → `tools.check` (a paid deep check waits for a person), `pause` → `tools.pause`, `resume` → `tools.resume`, `upgrade` → `tools.upgrade` (over MCP it waits for a person's yes), `uninstall` → `tools.uninstall`, `delete_key` → `credentials.delete`, `sending_rules` → `tools.sending_rules.get`, `set_sending_rules` → `tools.sending_rules.update` (see Sending rules) |
+| `contacts` | `people` → `people.list`, `person` → `people.get`, `create_person` → `people.create`, `update_person` → `people.update`, `companies` → `organizations.list`, `create_company` → `organizations.create`, `lists` → `lists.list`, `create_list` → `lists.create`, `update_list` → `lists.update`, `add_to_list` → `lists.add_people`, `remove_from_list` → `lists.remove_people`, `list_preview` → `lists.preview`, `import_preview` → `import.csv.preview`, `import` → `import.csv.start` (both take the list as plain text in `csv`, or a file in `contentBase64`; with the basis `consent` the import waits for a person's yes), `import_status` → `import.get`, `company` → `organizations.get`, `timeline` → `people.timeline`, `duplicates` → `people.duplicates.list`, `merge` → `people.merge`, `undo_merge` → `people.merge.undo`, `suppress` → `suppression.add`, `export_person` → `privacy.export_person` (needs `export:run`, which members lack), `snapshot_list` → `lists.snapshot`, `export` → `people.export` (needs `export:run`; see "Exporting contacts" below). Erasing a person (`privacy.erase_person`) stays a person's, in the web app. |
+| `campaign` | `list` → `campaigns.list`, `get` → `campaigns.get`, `create` → `campaigns.create` (made again while the draft is untouched, it answers with that draft), `update_steps` → `campaigns.update`, `activate` → `campaigns.activate`, `step_types` → `campaigns.step_types`, `senders` → `campaigns.senders`, `launch_create`, `launch_review`, `launch_messages`, `launch_submit`, `launch_get`, `launch_list`, `launch_pause`, `launch_resume`, `launch_cancel`, `launch_remove_recipient` → `campaigns.launches.<name>`, `enrollments` → `enrollments.list`, `enroll` → `campaigns.enroll` (not needed for a launch, and it blocks one), `unenroll` → `campaigns.unenroll` (`{ enrollmentId }`); writing by hand: `hand_message` → `outreach.hand.message` (`{ personId, campaignId? }`: the first email filled in for one person, for the user to send themselves; sends nothing; `allowed: false` with `plain` when there is none to give, for example for a person on the do-not-contact list, or when this app sent them the message itself, may have, or is about to), `hand_sent` → `outreach.hand.sent` (`{ personId, campaignId?, outcome? }` with `outcome` `sent`, the default, `replied` or `no_reply`: records it in the person's history, and `replied` stops the campaigns that still write to them); the human steps of outreach: `tasks` → `linkedin_outreach.tasks_list`, `tasks_due` → `linkedin_outreach.tasks_due`, `task_add` → `linkedin_outreach.task_add`, `task_complete` → `linkedin_outreach.task_complete` (done or skipped), `callback` → `tasks.callback.create` |
 | `deals` | `pipeline` → `pipeline.get`, `summary` → `deals.stage_summary`, `list` → `deals.list`, `get` → `deals.get`, `create` → `deals.create`, `move` → `deals.move`, `update` → `deals.update`, `delete` → `deals.delete` |
-| `prospect` | `sources` → `prospecting.sources.list`, each source with `supports` (which of `estimate`, `start`, `runs`, `results`, `save`, `refresh` it declares) and `estimateIsPaid`; `estimate`, `start`, `runs`, `results`, `save`, `refresh` take `{ sourceId, toolId, ...input }` and run that source's declared action. An operation the source lacks is `invalid_input` naming `supports`. `find_emails_cost` → `enrichment.bulk_preview` (`{ target: { personIds } }` or `{ target: { listId } }`: the most a lookup of missing email addresses can cost; free) and `find_emails` → `enrichment.enrich_bulk` (`{ target, maxMicros }`: the lookup, in the background) take no source. `save` also takes `relationship` (`business_contact` or `knows_me`) for B2B searches: ask the person, never guess. For people from other sources set it afterwards with `contacts` `update_person`. |
-| `inbox` | `channels` → `inbox.channels.list`; `threads`, `messages`, `reply` take `{ channel }` and run that channel's own action (email: `inbox.conversations.list`, `inbox.conversations.get`, `inbox.reply.draft`, with `threadId` as the conversation id and `body` as the text). `threads` without a channel merges the first page of every active channel, newest first, each row naming its `channel`; `channels` in that answer lists each channel with `queried` and, for one not read (not active, or failed), `why`. `link` (`{ channel, threadId, personId }`) and `unlink` (`{ channel, threadId }`) run the channel's `linkPerson` / `unlinkPerson` action (Telegram, WhatsApp; email has none). `resolve_review` → `inbox.conversations.resolve_review` (`{ conversationId, decision: "is_reply" | "not_related" }`), `close` → `inbox.conversations.close` (`{ conversationId }`: an email thread that needs no answer from here, so that `next` moves on), `edit_draft` → `dispatch.edit_draft`, `draft_status` → `dispatch.get` take no channel. A channel is named by its inbox id or its channel (`calls` or `voice`). |
+| `prospect` | `sources` → `prospecting.sources.list`, each source with `supports` (which of `estimate`, `start`, `runs`, `results`, `save`, `refresh` it declares) and `estimateIsPaid`; `estimate`, `start`, `runs`, `results`, `save`, `refresh` take `{ sourceId, toolId, ...input }` and run that source's declared action. An operation the source lacks is `invalid_input` naming `supports`. `results` gives 10 rows when no `limit` is named and the source takes one; `nextCursor` brings the next ones. `find_emails_cost` → `enrichment.bulk_preview` (`{ target: { personIds } }` or `{ target: { listId } }`: the most a lookup of missing email addresses can cost; free) and `find_emails` → `enrichment.enrich_bulk` (`{ target, maxMicros }`: the lookup, in the background) take no source. `save` also takes `relationship` (`business_contact` or `knows_me`) for B2B searches: ask the person, never guess. For people from other sources set it afterwards with `contacts` `update_person`. |
+| `inbox` | `channels` → `inbox.channels.list`; `threads`, `messages`, `reply` take `{ channel }` and run that channel's own action (email: `inbox.conversations.list`, `inbox.conversations.get`, `inbox.reply.draft`, with `threadId` as the conversation id and `body` as the text). `reply` SENDS the message unless the approval mode is `ask_every`: show the person the exact text and get a yes first. `threads` without a channel merges the first page of every active channel, newest first, each row naming its `channel`; `channels` in that answer lists each channel with `queried`, `nextCursor` when it has more (pass it as `cursor`, with that `channel`) and, for one not read (not active, or failed), `why`. `link` (`{ channel, threadId, personId }`) and `unlink` (`{ channel, threadId }`) run the channel's `linkPerson` / `unlinkPerson` action (Telegram, WhatsApp; email has none). `resolve_review` → `inbox.conversations.resolve_review` (`{ conversationId, decision: "is_reply" | "not_related" }`), `close` → `inbox.conversations.close` (`{ conversationId }`: an email thread that needs no answer from here, so that `next` moves on), `edit_draft` → `dispatch.edit_draft`, `draft_status` → `dispatch.get` take no channel. A channel is named by its inbox id or its channel (`calls` or `voice`). |
 | `report` | `dashboard` → `dashboard.get` (the Dashboard read, below), `activity` → `dashboard.activity` (`{ limit?, offset? }`), `decisions` → `dashboard.decisions` (`{ limit?, offset? }`, "Needs your review", below), `summary` → `analytics.summary` (`{ from, to }`), `funnel` → `analytics.funnel` (`{ days?, campaignId? }`), `breakdown` → `analytics.breakdown`, `today` → `today.get` (the Dashboard's focus items; `today_get` is the same action), `approvals` → `approvals.list` |
 
 For a B2B source the estimate is a paid count that stores a counted search (`estimateIsPaid: true`); `start` then
-needs `{ searchId, confirmedCount }` from it, and the estimate's `next` carries both.
+needs `{ searchId, confirmedCount }` from it, and the estimate's `next` carries both, with a `limit` of at most 25. `limit` is how many people are fetched and paid for: set it to the number the person wants: a search starts only once per estimate.
 
 **`next`.** A workflow tool result, and a `propose_action` result, may carry `next: { tool, arguments, why }`
 beside the output: the call that usually follows. It comes from a static table per action and is built only from
 ids and counts of the output, the caller's own ids and fixed placeholders such as `<subject>` (a call that still holds one
 is refused), never from provider text, replies or names. Today:
 `approval_required` (thrown, or a `propose_action` ticket) → `get_approval`; `budget_exceeded` → `setup { operation:
-"limits" }`; `tools.install` → `manage_tools connect` (or `setup status` when the tool is already active);
-`tools.connect` and `limits.update` → `next`; a prospect `estimate` → `start` with the search and count;
-`start` → `get_run`; `save` → `campaign create`; `campaigns.create` → `update_steps` while the campaign
+"limits" }`; a refused input (`invalid_input`) → `describe_action`; `tools.install` → `manage_tools key_link` when the tool needs
+one API key, else `manage_tools status` (or `setup status` when the tool is already active);
+`tools.connect`, `limits.update` and a prospect `save` → `next`; a prospect `estimate` → `start` with the search, count and limit;
+`start` → `get_run`; `campaigns.create` → `update_steps` while the campaign
 has no steps, `activate` once it has some; `activate` → `senders`;
 `campaigns.launches.create` → `launch_review`; a clean review → `launch_submit` with the `contentHash`, a flagged
 one → `contacts person` for the first flagged person, one that reaches nobody → `launch_cancel`; `submit` → `launch_get`; a drafted reply waiting for approval →
 `get_approval`.
+
+**Short list.** Over MCP `tools.list` (`manage_tools list`) gives each tool's `id`, `name`, `partOf`, `summary`, `state` and
+`reason`. `manage_tools status { id }` has the details of one tool. The older tool `tools_list` still gives the full list.
+
+**Text read as JSON.** Some models send a list, an object, a number or a yes/no as text, such as
+`"personIds": "[\"…\"]"`. Where the action expects one of these and refuses the text, the text is read as JSON and then
+checked as usual. A field that may be text is left alone. A single yes such as `attest`, sent as the text `"true"`, stays refused.
 
 **`manage_tools find`.** Runs `tools.resolve` with exactly one of `{ capability }` (for example `prospecting`,
 `email_sender`, `inbox_channel:telegram`, `people.search@1`), `{ goal }` (`find_prospects`, `launch_campaign`,
@@ -138,19 +146,23 @@ anything. Input `{ goal? }` with `goal` one of `setup`, `find_prospects`, `launc
   that still hold a `<placeholder>` for the person's answer; a call that still holds one is refused (`invalid_input`,
   `details.fields`). `repeat: true` means one call per answer (five people, five calls).
 - `human` says what only the person can do and where (`chat`, `secure_link`, `provider_signin`, `web_app`). `needs` gives
-  the price in words, and the account it takes with its sign-up page.
+  the price in words, and the account it takes with its sign-up page. When `human.where` is `secure_link` or
+  `provider_signin`, make the call first: it returns the link the person opens.
 - `skip` is the call that puts the step aside when the person says no, and `withoutIt` what still works then. `setup {
   operation: "skip", step }` answers `{ skipped }`, every step put aside so far; `next` does not bring those back until the
   setup is reset, and when nothing else is left it names the first of them in `alsoWaiting`. Problems, approvals and work
-  under way cannot be put aside (`invalid_input`). Only the owner's assistant gets `skip`.
+  under way cannot be put aside (`invalid_input`). One failed run can: its step has a `skip` of its own, and the next run that
+  fails is still told. Only the owner's assistant gets `skip`.
 
 `plan` is at most five lines to show the person, each `done`, `now` or `later`.
 
 Without a goal the first match wins:
 
 1. a failed tool connection or a held message (`blocked`), then a pending approval (`waiting_approval`, call
-   `get_approval`), then a failed run;
-2. a launch in draft or in review (review it, fix its flags, or submit it with its `contentHash`; one that reaches nobody
+   `get_approval`), then a failed or stopped run that was not put aside;
+2. a launch in draft or in review (review it, fix its flags, or submit it with its `contentHash`. In the approval mode
+   `within_limits` this step is `start_launch`, "Shall I start it?": the call may start sending at once, so show who gets
+   it, the text and the most it can cost first. One that reaches nobody
    is `launch_empty`: drop it with `launch_cancel`; one that submit would refuse, for example because it has more
    messages per person than the sending tool may send, is `launch_refused`: it says why and has no call; change what it
    names, then call `next` again);
@@ -169,8 +181,8 @@ Without a goal the first match wins:
    recorded): `write_yourself`, the same calls as by hand;
 5. else `idle`.
 
-An unhealthy sender is never recommended. A member gets no setup steps: where setup is missing the step says to ask the
-owner and has no call.
+An unhealthy sender is never recommended. Over MCP only an operator gets setup steps (they need `setup` or
+`manage_tools`): for anyone else, where setup is missing, the step says to ask the owner and has no call.
 
 `since` lists what happened after this principal's last `next` call: `reply.received`, `telegram.message.received`,
 `whatsapp.message.received`, `campaign_launch.finished`, `campaign_launch.paused`, `budget.exhausted`, `tool.paused`,
@@ -187,7 +199,7 @@ run; a run of any other source tool is never shown as unsaved; one that failed o
 
 `next` reads state only: it never runs the wizard's writing steps. Do what the step says, then call `next` again.
 
-**`search_actions` paging.** It takes an optional `cursor` and returns `nextCursor` (a string, or `null` on the last
+**`search_actions` paging.** Every word of `query` must stand in the id, title or description, in any order. It takes an optional `cursor` and returns `nextCursor` (a string, or `null` on the last
 page): 30 actions per page, sorted by id. Pass `nextCursor` back as `cursor` with the same filters; a malformed cursor
 is `invalid_input`. Every tool's settings action (`*.settings.update`, `crm_sync.mappings.update`) is listed.
 `visitor_identification.ingest`, `sequence.*`, `usage.check_budget`, `privacy.erase_person`, `suppression.remove`,
@@ -266,7 +278,7 @@ request (for example a one-result search) that proves the key can do real work. 
 - Where a provider has no free way to test a key (Brave Search), each `tools.check` or `tools.connect` that passes or runs out of time costs a
   little and is counted as money spent, without an approval. The check that runs by itself leaves such a connection out.
 - A tool whose update asks for new permissions stays paused until a person allows them in the web app (Settings, Tools &
-  integrations, Connect). `newPermissions` in `tools.status` and `tools.list` names them. `tools.connect`,
+  integrations, Connect). `newPermissions` in `tools.status` names them. `tools.connect`,
   `tools.configure`, `tools.resume` and `tools.uninstall` from an assistant answer `conflict` (`details.reason: "new_permissions"`). Until
   then nothing of the new version runs: `tools.check` and `tools.options` answer the same `conflict`, to everybody. A person
   who saves settings meanwhile does not allow anything: only a call that names all of them in `allowNewPermissions` does
@@ -477,18 +489,22 @@ A paid ticket with no estimate (no maximum cost) is never approved in chat: a pe
 then runs within the spending limit, when one is on. For a launch the summary also carries its sender and reviewed maximum.
 
 1. `get_approval` with `{ approvalId }` returns, to an owner assistant, `summary: { title, recipients?, maxMicros,
-   basis, sender? }` (what the ticket does, how many people a launch or message reaches, the most it can cost and
-   why, and the sending mailbox of a message) and `bindingHash`. Show the person the summary and ask.
+   basis, sender?, launch? }` (what the ticket does, how many people a launch or message reaches, the most it can cost and
+   why, and the sending mailbox of a message) and `bindingHash`. Show the person the summary and ask. For a campaign
+   launch the title is `Start the campaign "<name>"` and `launch` is `{ campaign, message }`: the subject and the first
+   300 characters of the first message, as one of the people gets it. `message` is `null` when the launch was reviewed
+   again since the ticket; a yes then starts nothing.
 2. Only when they agree, call the MCP tool `approve` with `{ approvalId, decision: "approve" | "reject",
    bindingHash }`. It answers `{ approvalId, status, result? }` (an approved action's result). An identical repeat
    returns the same answer and runs nothing again.
 
 Where the client can show its own confirmation box (protocol revision 2026-07-28 with the `elicitation`
-capability), `approve` answers `input_required` and asks the person "Approve? <summary>" there; their answer
-decides and the `decision` argument is ignored. Clients on the 2025 protocol revisions get the argument path only:
+capability), `approve` answers `input_required` and asks the person "Approve? <summary>" there (for a launch with its first message); their answer
+decides and the `decision` argument is ignored. When the box is closed or never appears, nothing is decided: the person
+can still decide in the web app (Dashboard, Approvals). Clients on the 2025 protocol revisions get the argument path only:
 the stateless endpoint cannot hold a server-to-client question open across requests.
 
-Refusals: a wrong or missing `bindingHash`, chat approvals off, or a principal that is not an owner assistant is
+Refusals: a missing `bindingHash` is refused by the tool's input schema. A wrong one, chat approvals off, or a principal that is not an owner assistant is
 `forbidden` (the tool is listed only for owner assistants). `approvals.decide` through `propose_action`, REST, the
 `ztr` CLI client or from inside another action is `forbidden` for every key and OAuth client, with the hint "use the
 approve tool". Under the ticket's row lock the decision checks again: an expired ticket is `conflict`
@@ -523,7 +539,8 @@ the same actions with fewer words):
    one record; at a `metered` provider (LeadOcean included) a count uses a record, so it is never described as free.
    Whether it asks first is the same as for the start (step 3). The answer has `count`, `exact`, `countCostMicros`,
    `fetchMaxMicros` (the most the start may cost) and `basis`; `exact: false` means `count` is only the most a fetch may
-   take.
+   take. A source without an estimate: pass a small `limit` (or `maxCostUsd` where it has one) to the start, and tell the
+   person that amount first.
 3. **Start**: `propose_action` with `actions.start` and the same filters, plus `confirmedCount` set to the count you
    were shown for `b2b_databases.search.start` (a different number is refused). A paid start of the owner's assistant
    runs without a ticket unless a spending limit that is on has less left than the most it may cost; say the cost and get
@@ -545,7 +562,7 @@ the same actions with fewer words):
    action. For B2B and LinkedIn it follows the rule of the start (step 3), priced at what the run has left; for Google
    Maps and the two watches it has no estimate, so it always asks a person. Waiting for the server is simpler.
 5. **Results**: `run_read_action` with `actions.results` and `{ runId, cursor? }` returns
-   `{ rows, nextCursor }`. A row has `resultId`, `kind`, `title`, `subtitle`, `facts` and `savedAs` (`null` until
+   `{ rows, nextCursor }`. (`prospect results` runs the same action, 10 rows at a time.) A row has `resultId`, `kind`, `title`, `subtitle`, `facts` and `savedAs` (`null` until
    saved). Before saving, `scoring.estimate_fit` (a read action, when the Scoring tool is installed) returns an
    "Estimated fit" per row from the same rules as `scoring.score_person`; `fit` is `null` with the `missing` facts
    when a fact the rules need is missing.
@@ -683,7 +700,7 @@ a person approves it once, and its messages then go out under that one approval 
 | `campaigns.launches.create` | write | `{ campaignId, target, senders, limits? }`. Draft launch of the campaign's live version. `target`: `{ personIds }`, `{ listId }` (snapshotted now), `{ sourceRun }` or `{ filter }`. `senders`: at most one per channel, `{ channel, via: "mailbox", accountIds }` or `{ channel, via: "tool", toolId, providerId?, accountIds }` (`providerId` picks one connection of a tool with several, such as Cold Email, `sequencers`). `limits`: `{ maxPerDay?, maxTotal?, maxCostMicros? }`. Unreachable people are stored as excluded with the reason, and so is everybody the campaign already reached (see "Nobody gets the same message twice"). Returns `{ launchId, status, included, excluded }`. The same launch made again while the first one is open (same version, senders, limits, people and exclusions) is that launch, with its `status` (`draft` or `in_review`). |
 | `campaigns.launches.review` | write | Renders and stores every message once. Returns counts per step (ready, skipped, flagged), the flagged recipients (`missing_variable:<name>`, `too_long`, `template_not_approved`, `template_variables_not_supported` (a WhatsApp template with `{{n}}` variables: variables are not sent yet, so it cannot be approved; use one without), `no_sender`, `tool_not_active:<tool>`), the maximum cost, `overLimits` (the launch's `maxTotal` / `maxCostMicros` the reviewed messages exceed), `refusals` (why submit would refuse the whole launch, for example `nobody_to_write_to`; see "When a whole launch is refused") and the `contentHash`. Each excluded or flagged person comes with a `plain` sentence. People the campaign or the same text already reached are left out; every review asks that anew. Someone a tool step cannot reach (no linked Telegram chat, no recorded call consent, no LinkedIn URL) skips that step and continues. Running it again replaces the stored messages, except while a sending tool may already have these people (its answer was lost): then the stored text stays. It voids a pending ticket. |
 | `campaigns.launches.messages` | read | The exact stored copy per recipient and step, 100 per page. |
-| `campaigns.launches.submit` | outbound, spend | `{ launchId, contentHash }`. Returns `approval_required` with an approval id and the maximum cost. Refused with `conflict` while a message is flagged, when no message is left to send (`reason: nobody_to_write_to`), when the launch changed since review, or when the launch's own limits are exceeded (`reason: over_max_total`, details `ready` and `maxTotal`, when more messages are ready than `limits.maxTotal`; `reason: over_max_cost` when the maximum cost is above `limits.maxCostMicros`); no ticket is raised then. After the approval, `skipped` lists who was left out since the review, with `reason` and `plain`; when nobody is left, `status` is `finished` and `started` is false. |
+| `campaigns.launches.submit` | outbound, spend | `{ launchId, contentHash }`. Returns `approval_required` with an approval id and the maximum cost. In the approval mode `within_limits`, a launch of the owner's assistant that fits the limits STARTS at once (`started: true`): first show who gets it, the text and the most it can cost, and get a yes. Refused with `conflict` while a message is flagged, when no message is left to send (`reason: nobody_to_write_to`), when the launch changed since review, or when the launch's own limits are exceeded (`reason: over_max_total`, details `ready` and `maxTotal`, when more messages are ready than `limits.maxTotal`; `reason: over_max_cost` when the maximum cost is above `limits.maxCostMicros`); no ticket is raised then. After the approval, `skipped` lists who was left out since the review, with `reason` and `plain`; when nobody is left, `status` is `finished` and `started` is false. |
 | `campaigns.launches.get`, `campaigns.launches.list` | read | Status, senders, limits, counts and exclusion reasons. |
 | `campaigns.launches.pause`, `resume`, `cancel` | write | Stop or restart sending. No new approval. |
 | `campaigns.launches.remove_recipient` | write | Takes one person out; nothing further is sent to them. No new approval. |
@@ -702,7 +719,7 @@ with `reentry: "after_exit"`, which allows a second round once the first is over
 | Reason | What to do |
 |---|---|
 | `nobody_to_write_to` | No message is left to send. Add other people, or drop the launch. |
-| `address_not_public` | A connected mailbox would send, and this ZTR has no web address of its own (`localhost`, an IP address, an `sslip.io` name), so its links to unsubscribe would not work or look suspicious. Give ZTR a web address, or send through a sending service such as VoyCiv. |
+| `address_not_public` | A connected mailbox would send, and this ZTR has no web address of its own (`localhost`, an IP address, an `sslip.io` name), so its links to unsubscribe would not work or look suspicious. Give ZTR a web address, or send through a sending service. |
 | `too_many_messages` | A sending service would send, and the campaign itself has more emails in a period than that tool's `messagesPerPerson` allows. Take out an email or make the waits longer, or ask the person whether to raise the limit. |
 | `messages_flagged`, `over_max_total`, `over_max_cost`, `not_in_review`, `stale_content_hash` | Fix the flagged messages or the launch's own limits, and review again. |
 
@@ -736,7 +753,7 @@ after a lost answer does not clear this either: the same campaign or text stays 
 text works. Look in that service whether the campaign is still running.
 
 The flow for an agent: `campaigns.senders` → `propose_action` with `campaigns.launches.create` →
-`campaigns.launches.review` → fix or remove flagged recipients → `campaigns.launches.submit` → report the approval id
+`campaigns.launches.review` → fix or remove flagged recipients → (in `within_limits`, the person's yes) → `campaigns.launches.submit` → report the approval id
 and the maximum cost to the human → poll `get_approval`. The human approves in the web app (Dashboard, Needs your review), or, while `chatApprovals` is on, the owner's assistant shows the person `get_approval`'s summary and calls
 `approve` with their answer and the `bindingHash` ("Approving in chat"). Every other route is `forbidden`:
 `approvals.decide` through `propose_action`, REST or the CLI client, and `approve: true` on
@@ -877,7 +894,7 @@ typed `detail` (by `kind`):
 | --- | --- |
 | `message_approval` | a drafted message (`source: "dispatch"`, editable) or a reply a key proposed (`source: "action"`, drafted once approved): recipient (name, company, address), `channel`, `sender` (mailbox address and name, or the channel tool), `inReplyTo` (the inbound message it answers: subject, text, received at), `proposed` (exact subject and text), `maxMicros`, `approvalId`, `bindingHash`, `expiresAt` |
 | `paid_approval` | a ticket for an action that spends (a paid search, a verification run): `provider` (tool, provider, label), `what` (the tool's own cost basis), `maxRecords` (when that basis states it), `currency`, `maxMicros`, `costCeiling` (false: the ticket has no maximum; no Approve is offered, the screen asks for clarification), `costNote`, `scope: "one_run"` |
-| `action_approval` | any other ticket (a campaign launch, a write an agent proposed): title, `recipients` (a launch), `maxMicros`, `basis`, `costNote` |
+| `action_approval` | any other ticket (a campaign launch, a write an agent proposed): title, `recipients` (a launch), `maxMicros`, `basis`, `costNote`. A launch has the title `Start the campaign "<name>"`, the subject in the subtitle and `message` (`subject`, start of the text; `null` without `people:read`) |
 | `reply` | an unanswered human reply: person, subject, the latest inbound message (`positive`) |
 | `unmatched_reply` | a message that could not be matched to a thread with certainty: the message, `candidates` (the person the sender's address belongs to, and why) and `pausedEnrollments` (outreach paused until someone decides; the pause stays until then) |
 | `meeting_needs_deal` | a booked meeting whose contact has several open deals (`booking.pending_deals`, booking tool active only): `startsAt`, attendee, candidate deals |

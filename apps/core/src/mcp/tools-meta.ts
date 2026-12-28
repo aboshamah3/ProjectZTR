@@ -9,6 +9,8 @@ import { authorize } from '../registry/authorize.js';
 import { executeAction } from '../registry/execute.js';
 import { executeDepsOf } from '../http/actions-routes.js';
 import { asActionTool, asTool, withoutMarks } from './format.js';
+import { inputFor } from './input.js';
+import { shortFor } from './short.js';
 import { READS, READS_OUTSIDE } from './tool-hints.js';
 
 const EFFECTS = ['read', 'write', 'outbound', 'spend', 'discloses_pii', 'admin'] as const;
@@ -80,8 +82,9 @@ function inactiveReason(toolId: string, st: ToolState | undefined): string | nul
 
 function matches(def: ActionDef<any, any>, query: string | undefined): boolean {
   if (!query) return true;
-  const q = query.toLowerCase();
-  return [def.id, def.title, def.description].some((s) => s.toLowerCase().includes(q));
+  // Every word, in any order: "import csv" finds import.csv.start.
+  const text = [def.id, def.title, def.description].join('\n').toLowerCase();
+  return query.toLowerCase().split(/\s+/).every((word) => text.includes(word));
 }
 
 export async function searchActions(
@@ -123,7 +126,7 @@ export function registerMetaTools(server: McpServer, deps: AppDeps, principal: P
     {
       title: 'Search actions',
       description:
-        'Find actions you can run or propose. Filters: free-text query (id, title, description), one effect, one tool. ' +
+        'Find actions you can run or propose. Filters: query (every word stands in the id, title or description), one effect, one tool. ' +
         `Returns up to ${SEARCH_LIMIT} actions per page, sorted by id; when there are more, pass nextCursor back as cursor (same filters) for the next page. ` +
         'Actions of tools that are not active are listed with active=false and the reason.',
       inputSchema: z.object({
@@ -179,7 +182,7 @@ export function registerMetaTools(server: McpServer, deps: AppDeps, principal: P
         if (refused.length > 0) {
           throw new ZtrError('forbidden', `"${id}" is not a read action; use propose_action`, { effects: def.effects });
         }
-        return executeAction(executeDepsOf(deps), id, withoutMarks(input ?? {}), principal);
+        return shortFor(id, await executeAction(executeDepsOf(deps), id, inputFor(def, withoutMarks(input ?? {})), principal));
       }),
   );
 }

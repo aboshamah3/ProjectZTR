@@ -114,7 +114,7 @@ const WORDS = {
   },
   prospect: {
     title: 'Find people',
-    plain: 'Now we look for people who may have this problem. You see how many there are and what the search may cost, and I ask you before it starts.',
+    plain: 'Now we look for people who may have this problem. You see what the search may cost at most, and I ask you before it starts.',
     ask: 'Who should I look for: which job, in which country, at what size of company?',
     withoutIt: 'You can add people you already know, one by one or from a file.',
   },
@@ -212,6 +212,12 @@ const WORDS = {
     title: 'Ask for your yes',
     plain: 'Every message is ready. You see who gets it, the text and what it may cost at most. The messages go out only after you say yes.',
     ask: 'Do you want to see the summary now?',
+    withoutIt: 'The messages stay prepared and nothing is sent.',
+  },
+  start_launch: {
+    title: 'Start sending',
+    plain: 'Every message is ready. I show you who gets it, the text and what it may cost at most. With your yes the messages can start to go out.',
+    ask: 'Shall I start it?',
     withoutIt: 'The messages stay prepared and nothing is sent.',
   },
   launch_empty: {

@@ -342,7 +342,7 @@ export function launchActions(deps?: LaunchDeps): ActionDef<any, any>[] {
     estimateCost: async (ctx, input) => ({
       maxMicros: await launchMaxCost(ctx.tx, (input as LaunchSubmitInput).launchId, channelPricesOf(deps, ctx.tx, ctx.workspaceId)),
       currency: 'USD' as const,
-      basis: 'the reviewed messages: email through a connected mailbox costs nothing per message; other channels at the channel tool\'s declared price per message (core\'s estimate when it declares none)',
+      basis: 'Email costs nothing here; a sending service bills you itself, by your plan with it. A message on another channel costs what its service charges for each one.',
     }),
     async handler(ctx, input) {
       const { tx, principal } = ctx;

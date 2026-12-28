@@ -91,7 +91,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   return (
     <div className="flex min-w-0 flex-col gap-0.5 border-b border-border py-2 text-sm last:border-b-0 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
       <dt className="shrink-0 text-secondary-foreground">{label}</dt>
-      <dd className="min-w-0 break-words font-medium text-mono sm:text-end" dir="auto">
+      <dd className="min-w-0 whitespace-pre-line break-words font-medium text-mono sm:text-end" dir="auto">
         {children}
       </dd>
     </div>
@@ -315,6 +315,9 @@ function ActionApproval({ item, d, state, h }: { item: Decision; d: DetailOf<'ac
         {d.recipients !== null ? <Field label="Recipients">{formatCount(d.recipients)}</Field> : null}
         {d.maxMicros !== null ? <Field label="Most it can cost">{formatUsd(d.maxMicros)}</Field> : null}
         {d.sender ? <Field label="Sender">{d.sender}</Field> : null}
+        {/* A campaign: how its first message reads, so nobody says yes to a number only. */}
+        {d.message?.subject ? <Field label="Subject">{d.message.subject}</Field> : null}
+        {d.message?.text ? <Field label="First message starts with">{d.message.text}</Field> : null}
         {d.basis ? <Field label="How the cost is worked out">{d.basis}</Field> : null}
         {d.expiresAt ? <Field label="Approval expires">{formatWhen(d.expiresAt)}</Field> : null}
       </dl>

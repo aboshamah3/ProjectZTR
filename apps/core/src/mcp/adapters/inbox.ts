@@ -14,9 +14,9 @@ const LIST = 'inbox.channels.list';
 
 export const INBOX_OPERATIONS: Record<string, Operation> = {
   channels: { action: LIST, summary: 'Every channel (email first) with its state and how many threads wait for an answer.' },
-  threads: { action: LIST, summary: 'Threads: { channel?, status?, cursor? }. Without a channel: every active channel, newest first.' },
+  threads: { action: LIST, summary: 'Threads: { channel?, status?, cursor? }. Without a channel: the first page of every active channel, newest first; a channel with more has nextCursor in channels: pass it as cursor, with that channel.' },
   messages: { action: LIST, summary: 'One thread\'s messages: { channel, threadId }.' },
-  reply: { action: LIST, summary: 'Draft a reply: { channel, threadId, body }. Sending waits for an approval.' },
+  reply: { action: LIST, summary: 'Answer a thread: { channel, threadId, body }. This SENDS the message, unless the approval mode is ask_every: show the person the exact text and get a yes first.' },
   link: { action: LIST, summary: 'Link a thread to a contact: { channel, threadId, personId } (Telegram, WhatsApp).' },
   unlink: { action: LIST, summary: 'Unlink a thread from its contact: { channel, threadId }.' },
   resolve_review: {
@@ -77,7 +77,7 @@ function rowsOf(c: ChannelRow, out: unknown): Array<Record<string, unknown>> {
 async function mergedThreads(ctx: AdapterCtx, input: Record<string, unknown>) {
   const channels = await listChannels(ctx);
   const threads: Array<Record<string, unknown>> = [];
-  const seen: Array<{ channel: string; state: string; queried: boolean; why?: string }> = [];
+  const seen: Array<{ channel: string; state: string; queried: boolean; nextCursor?: string; why?: string }> = [];
   for (const c of channels) {
     if (c.state !== 'active') {
       seen.push({ channel: c.id, state: c.state, queried: false, why: `not active (${c.state}): connect its tool first` });
@@ -85,8 +85,10 @@ async function mergedThreads(ctx: AdapterCtx, input: Record<string, unknown>) {
     }
     const filter = isEmail(c) ? emailInput({ ...input }) : { ...input };
     try {
-      threads.push(...rowsOf(c, await ctx.run(c.actions.threads, filter)));
-      seen.push({ channel: c.id, state: c.state, queried: true });
+      const page = await ctx.run(c.actions.threads, filter);
+      threads.push(...rowsOf(c, page));
+      const { nextCursor } = (page ?? {}) as { nextCursor?: unknown };
+      seen.push({ channel: c.id, state: c.state, queried: true, ...(typeof nextCursor === 'string' ? { nextCursor } : {}) });
     } catch (err) {
       // Only the error code: provider text never reaches the result.
       const code = err instanceof ZtrError ? err.code : 'unavailable';

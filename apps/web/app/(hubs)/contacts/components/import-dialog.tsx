@@ -228,20 +228,24 @@ export function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                     <TableHeader>
                       <TableRow>
                         <TableHead>Column</TableHead>
-                        <TableHead>Sample</TableHead>
+                        <TableHead className="max-sm:hidden">Sample</TableHead>
                         <TableHead>What it is</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {(preview.data?.columns ?? []).map((col, i) => (
                         <TableRow key={`${col}-${i}`}>
-                          <TableCell className="font-medium">{col}</TableCell>
-                          <TableCell className="max-w-40 truncate text-muted-foreground">
+                          <TableCell className="font-medium wrap-anywhere">
+                            {col}
+                            {/* Phones: the sample under the name, so the choice beside it is not cut off. */}
+                            <span className="line-clamp-1 font-normal text-muted-foreground sm:hidden">{preview.data?.sample[0]?.[i] ?? ''}</span>
+                          </TableCell>
+                          <TableCell className="max-w-40 truncate text-muted-foreground max-sm:hidden">
                             {preview.data?.sample[0]?.[i] ?? ''}
                           </TableCell>
                           <TableCell>
                             <Select value={mapping[col] ?? SKIP} onValueChange={(v) => setMapping((m) => ({ ...m, [col]: v }))}>
-                              <SelectTrigger className="w-44" aria-label={`Field for ${col}`}>
+                              <SelectTrigger className="w-40 sm:w-44" aria-label={`Field for ${col}`}>
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>

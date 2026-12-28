@@ -55,6 +55,8 @@ export interface Membership {
   provider: ProviderItem | null;
   /** This provider's connection in the tool, when it has one. */
   connection: ConnectionItem | null;
+  /** It sends from the person's own mailbox and none is connected: added, but it cannot send yet. */
+  needsMailbox: boolean;
 }
 
 export interface ProviderCard {
@@ -109,6 +111,8 @@ const categoryOf = (t: { category?: string | null }): ToolCategory =>
 const MAILBOXES_CARD = 'mailboxes';
 /** The mailboxes card sits in the Email group (`email`), which sends through them. */
 const MAILBOX_GROUP = 'email';
+/** The provider of the Email tool that is the mailboxes themselves; the others sign in on their own. */
+const MAILBOX_PROVIDER = 'smtp';
 const MAILBOXES_LOGO =
   "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'><rect width='40' height='40' rx='9' fill='%232563eb'/><g fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><rect x='9' y='12' width='22' height='16' rx='3'/><path d='m10 14 10 8 10-8'/></g></svg>";
 
@@ -191,6 +195,7 @@ export function buildCatalog(input: { modules: readonly ToolItem[]; mailboxes: r
         brand: b,
         provider,
         connection: t.connections.find((c) => c.providerId === b.providerId) ?? null,
+        needsMailbox: t.id === MAILBOX_GROUP && b.providerId === MAILBOX_PROVIDER && input.mailboxes?.length === 0,
       };
       const card = cards.get(id);
       if (card) {
@@ -280,7 +285,7 @@ export function membershipStatus(m: Membership): CardStatus {
   if (c?.state === 'failed') return 'attention';
   // Core pauses a tool whose check failed: its default connection is the one that stopped.
   if (t.state === 'paused' && c?.default) return 'attention';
-  if (c?.state === 'active') return 'active';
+  if (c?.state === 'active') return m.needsMailbox ? 'off' : 'active';
   if (c?.state === 'paused') return 'paused';
   return 'off';
 }

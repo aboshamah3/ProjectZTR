@@ -11,6 +11,7 @@ import { initCommand } from './commands/init.js';
 import { migrateCommand } from './commands/migrate.js';
 import { NOT_ALLOWED, nextCommand } from './commands/next.js';
 import { setupCommand } from './commands/setup.js';
+import { resetPasswordCommand } from './commands/reset-password.js';
 import { makeSetupLink, setupLinkCommand } from './commands/setup-link.js';
 import { toolIndexCommand, toolKeygenCommand, toolPackCommand } from './commands/tool-pack.js';
 import { toolsConnectionCommand, toolsInstallCommand, toolsListCommand, toolsUpgradeCommand } from './commands/tools.js';
@@ -31,6 +32,8 @@ const USAGE = `usage: ztr <command> [options]
   init --email --password --workspace [--name] [--print-operator-key [--save]]
   setup-link [--json]                       a new one-time link to claim this instance, valid for 24 hours; the old
                                             one stops working (local: run in the core container)
+  reset-password                            a one-time link where the owner chooses a new password, valid for 1 hour
+                                            (local: run in the core container)
   setup [--link-shown]                      the guided setup: password, three questions, connecting an assistant; run
                                             it again at any time (--link-shown: the setup link is on the screen already)
   connect [assistant]                       how to connect an AI assistant; prints the steps, changes nothing
@@ -154,6 +157,12 @@ export async function main(
           env,
           io,
         );
+      case 'reset-password':
+        if (sub !== undefined) {
+          io.err(USAGE);
+          return 1;
+        }
+        return await resetPasswordCommand(env, io);
       case 'token':
         if (sub !== 'create') {
           io.err(USAGE);
@@ -298,10 +307,24 @@ export async function main(
   }
 }
 
+/**
+ * Ends the program after its output has left. A pipe takes 64 KB at a time, and `process.exit` alone drops the rest.
+ * It still has to be `process.exit`: a connection that is left open must not keep the command from ending.
+ */
+async function exitWhenWritten(code: number): Promise<void> {
+  // An empty write is answered after everything before it, and also when the reader has gone.
+  const written = (stream: NodeJS.WriteStream) => new Promise<void>((done) => stream.write('', () => done()));
+  await Promise.all([written(process.stdout), written(process.stderr)]);
+  process.exit(code);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  // A reader that has seen enough (`| head`) is no error: the command finishes with its own exit code.
+  for (const stream of [process.stdout, process.stderr]) {
+    stream.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EPIPE') throw err;
+    });
+  }
   if (existsSync('.env')) process.loadEnvFile('.env');
-  main(process.argv.slice(2)).then(
-    (code) => process.exit(code),
-    () => process.exit(1),
-  );
+  main(process.argv.slice(2)).then(exitWhenWritten, () => exitWhenWritten(1));
 }

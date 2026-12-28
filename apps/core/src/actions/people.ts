@@ -168,6 +168,9 @@ const PersonListItem = z.object({
   /** The person's first phone number (canonical form), if any. Additive: older readers ignore it. */
   primaryPhone: z.string().nullable().optional(),
   createdAt: z.date(),
+  /** How the owner knows them, and their country; null when nobody said. Additive, like `primaryPhone`. */
+  relationship: RelationshipEnum.nullable().optional(),
+  country: z.string().nullable().optional(),
   /** Name of the current (primary first) organization the person works at. */
   company: z.string().nullable(),
   /** How far the person has come (stage chip): found, ready, in_outreach, replied, booked, won. */
@@ -580,6 +583,8 @@ export async function listPeople(tx: Tx, input: z.output<typeof PersonListInput>
     display_name: string | null;
     primary_email: string | null;
     primary_phone: string | null;
+    relationship: z.output<typeof RelationshipEnum> | null;
+    country: string | null;
     verification_state: string | null;
     company: string | null;
     stage: string | null;
@@ -587,7 +592,7 @@ export async function listPeople(tx: Tx, input: z.output<typeof PersonListInput>
     created_at: string | Date;
     ts: string;
   }>(sql`
-    select p.id, p.kind, p.display_name, p.created_at, ${TS_UTC(sql`p.created_at`)} as ts,
+    select p.id, p.kind, p.display_name, p.relationship, p.country, p.created_at, ${TS_UTC(sql`p.created_at`)} as ts,
       pe.value_canonical as primary_email, pe.verification_state, pp.value_canonical as primary_phone,
       (select o.name from affiliation a join organization_record o on o.id = a.organization_id
         where a.person_id = p.id and a.ended_at is null
@@ -620,6 +625,8 @@ export async function listPeople(tx: Tx, input: z.output<typeof PersonListInput>
       primaryEmail: r.primary_email,
       primaryPhone: r.primary_phone,
       createdAt: new Date(r.created_at),
+      relationship: r.relationship,
+      country: r.country,
       company: r.company,
       stage: stageMap.get(r.id) ?? 'found',
       dealStage: r.stage,

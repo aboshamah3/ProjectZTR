@@ -34,6 +34,9 @@ WORKDIR /repo
 
 # ---------------------------------------------------------------------------------------------
 FROM base AS build
+# Compiling core needs about 1900 MB of heap. Node's own limit follows the memory of the machine and is too low
+# below 4 GB. One package at a time keeps the whole build within about 2500 MB.
+ENV NODE_OPTIONS=--max-old-space-size=1950 TURBO_CONCURRENCY=1
 COPY . .
 ARG ZTR_VOYCIV_UPSTREAM_HOST=
 ARG ZTR_TOOLS=

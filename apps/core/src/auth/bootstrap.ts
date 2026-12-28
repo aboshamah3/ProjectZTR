@@ -23,13 +23,17 @@ export const SETUP_TOKEN_FILE = 'setup-token';
 /** How long a setup token works. */
 export const SETUP_TOKEN_HOURS = 24;
 
-const storedToken = z.object({ hash: z.string().regex(/^[0-9a-f]{64}$/), expiresAt: z.iso.datetime() });
+/** `userId`: the account a password reset link is for; a setup token has none. */
+const storedToken = z.object({ hash: z.string().regex(/^[0-9a-f]{64}$/), expiresAt: z.iso.datetime(), userId: z.string().min(1).optional() });
 type StoredToken = z.infer<typeof storedToken>;
+
+/** The files in `ZTR_DATA_DIR` that hold a one-time token's hash (`password-reset.ts` has the second). */
+type TokenFile = typeof SETUP_TOKEN_FILE | 'reset-token';
 
 /** Serialises claims across connections (any constant; scoped to the transaction). */
 const CLAIM_LOCK_KEY = 0x67746d01;
 
-const tokenPath = (deps: BootstrapDeps): string => join(deps.env.ZTR_DATA_DIR, SETUP_TOKEN_FILE);
+const tokenPath = (deps: BootstrapDeps, file: TokenFile): string => join(deps.env.ZTR_DATA_DIR, file);
 const nowOf = (deps: BootstrapDeps): number => (deps.clock?.now() ?? new Date()).getTime();
 const sha256 = (v: string): Buffer => createHash('sha256').update(v, 'utf8').digest();
 
@@ -62,12 +66,22 @@ export async function getSystemStatus(deps: Pick<BootstrapDeps, 'db'>): Promise<
  */
 export async function createSetupToken(deps: BootstrapDeps): Promise<{ token: string; expiresAt: Date } | null> {
   if (await hasUser(deps.db)) return null;
+  return await writeOneTimeToken(deps, SETUP_TOKEN_FILE, SETUP_TOKEN_HOURS);
+}
+
+/** Makes a random token and stores its hash, expiry and account in `file`, in place of any earlier one. */
+export async function writeOneTimeToken(
+  deps: BootstrapDeps,
+  file: TokenFile,
+  hours: number,
+  userId?: string,
+): Promise<{ token: string; expiresAt: Date }> {
   const token = randomBytes(32).toString('base64url');
-  const expiresAt = new Date(nowOf(deps) + SETUP_TOKEN_HOURS * 3_600_000);
-  const stored: StoredToken = { hash: sha256(token).toString('hex'), expiresAt: expiresAt.toISOString() };
+  const expiresAt = new Date(nowOf(deps) + hours * 3_600_000);
+  const stored: StoredToken = { hash: sha256(token).toString('hex'), expiresAt: expiresAt.toISOString(), ...(userId ? { userId } : {}) };
   await mkdir(deps.env.ZTR_DATA_DIR, { recursive: true });
   // The CLI writes while core may read: written beside it and renamed, the file is never half there.
-  const path = tokenPath(deps);
+  const path = tokenPath(deps, file);
   const tmp = `${path}.${randomUUID()}.tmp`;
   try {
     await writeFile(tmp, `${JSON.stringify(stored)}\n`, { mode: 0o600, flag: 'wx' });
@@ -79,16 +93,24 @@ export async function createSetupToken(deps: BootstrapDeps): Promise<{ token: st
   return { token, expiresAt };
 }
 
-async function setupTokenMatches(deps: BootstrapDeps, presented: string): Promise<boolean> {
+/** What is stored for the token in `file`; null when it is wrong, expired, replaced or used. */
+export async function matchOneTimeToken(deps: BootstrapDeps, file: TokenFile, presented: string): Promise<{ userId?: string | undefined } | null> {
   let stored: StoredToken;
   try {
-    stored = storedToken.parse(JSON.parse(await readFile(tokenPath(deps), 'utf8')));
+    stored = storedToken.parse(JSON.parse(await readFile(tokenPath(deps, file), 'utf8')));
   } catch {
-    return false;
+    return null;
   }
   const matches = timingSafeEqual(Buffer.from(stored.hash, 'hex'), sha256(presented));
-  return matches && nowOf(deps) < Date.parse(stored.expiresAt);
+  return matches && nowOf(deps) < Date.parse(stored.expiresAt) ? { userId: stored.userId } : null;
 }
+
+export async function removeOneTimeToken(deps: BootstrapDeps, file: TokenFile): Promise<void> {
+  await rm(tokenPath(deps, file), { force: true });
+}
+
+const setupTokenMatches = async (deps: BootstrapDeps, presented: string): Promise<boolean> =>
+  (await matchOneTimeToken(deps, SETUP_TOKEN_FILE, presented)) !== null;
 
 const claimInput = z.object({
   setupToken: z.string().min(1).max(512),
@@ -182,7 +204,7 @@ export async function claimInstance(
     await tx.insert(schema.workspaceSettings).values({ workspaceId });
   });
 
-  await rm(tokenPath(deps), { force: true });
+  await removeOneTimeToken(deps, SETUP_TOKEN_FILE);
   return { userId, workspaceId };
 }
 

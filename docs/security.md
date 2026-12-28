@@ -474,6 +474,11 @@ page is our own reference. Questions go to the address in [SECURITY.md](../SECUR
 - **Claiming the instance** (`POST /api/v1/system/claim`, the first-run page): its own limit of 10 attempts per minute
   per client IP, right or wrong, so the setup token cannot be guessed at speed. The token is checked before the
   password is hashed, so without it nobody can make core do that slow work.
+- **A new password for the owner** (`POST /api/v1/system/reset-password`) has the same limit and the same check, counted on
+  its own. The link comes only from `./ztr reset-password` on the server: no page, API key or assistant can make one. It
+  works once, for an hour, and a newer one replaces it; only its hash is stored. Using it ends every session of the owner,
+  also of a sign-in with the old password that is under way, and writes the event `owner.password_reset`. API keys and
+  connected assistants stay; remove those in Settings.
 - Public POST bodies are capped while they stream in, so a chunked request without `Content-Length` is cut off
   too (SR-10): `/in/*` at 1 MiB (`400 invalid_input`), `/f/*`, `/u/*` and `/s/*` at 64 KiB (`413`).
 - The in-memory counters hold at most 50,000 keys each; when full, keys of earlier windows are dropped once per

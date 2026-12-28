@@ -133,6 +133,8 @@ const ActionApprovalDetail = z.object({
   costNote: z.string().nullable(),
   /** A launch: who sends it ("email from a@x.com"), else null. */
   sender: z.string().nullable().optional(),
+  /** A launch: the start of its first message, as one of the people gets it. Null for a reader who may not see contacts. */
+  message: z.object({ subject: z.string().nullable(), text: z.string() }).nullable().optional(),
 });
 
 const ReplyDetail = z.object({
@@ -710,8 +712,8 @@ export async function decisions(d: DecisionsDeps, input: { limit: number; offset
         continue;
       }
       // A permission ticket's summary names a person and the evidence: only for a reader who may see both. A ticket
-      // that loosens a rule names nobody.
-      const title = sees && (access.names || summary.change) ? summary.title : typeof preview.title === 'string' ? preview.title : (row.actionId ?? 'Run an action');
+      // that loosens a rule names nobody, and neither does the name of a campaign.
+      const title = sees && (access.names || summary.change || summary.launch) ? summary.title : typeof preview.title === 'string' ? preview.title : (row.actionId ?? 'Run an action');
       const actions: Action[] = [];
       if (via && !(effects.includes('spend') && maxMicros === null)) actions.push(act('approve', maxMicros !== null ? approveLabel(maxMicros) : 'Approve', 'approvals.decide', decideInput('approve'), via));
       if (via) actions.push(act('reject', 'Decline', 'approvals.decide', decideInput('reject'), via));
@@ -720,7 +722,7 @@ export async function decisions(d: DecisionsDeps, input: { limit: number; offset
         kind: 'action_approval',
         title,
         subtitle: sees
-          ? [summary.recipients !== undefined ? plural(summary.recipients, 'recipient', 'recipients') : null, maxMicros !== null && maxMicros > 0 ? `up to ${usdAtMost(maxMicros)}` : null].filter((s): s is string => !!s).join(' · ') || 'Waiting for your decision'
+          ? [sees && access.names ? (summary.launch?.message?.subject ?? null) : null, summary.recipients !== undefined ? plural(summary.recipients, 'recipient', 'recipients') : null, maxMicros !== null && maxMicros > 0 ? `up to ${usdAtMost(maxMicros)}` : null].filter((s): s is string => !!s).join(' · ') || 'Waiting for your decision'
           : 'Waiting for someone who may approve it',
         actions,
         detail: {
@@ -734,6 +736,7 @@ export async function decisions(d: DecisionsDeps, input: { limit: number; offset
           basis: sees ? summary.basis : null,
           costNote: sees ? (summary.costNote ?? null) : null,
           sender: sees ? (summary.sender ?? null) : null,
+          ...(summary.launch ? { message: sees && access.names ? summary.launch.message : null } : {}),
         },
       });
       continue;

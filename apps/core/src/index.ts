@@ -3,6 +3,7 @@ export { buildDeps, createApp, type AppDeps } from './app.js';
 export { loadEnv, type Env } from './env.js';
 export { createAuth, type Auth } from './auth/auth.config.js';
 export { claimInstance, createOperatorKey, createSetupToken, getSystemStatus, SETUP_TOKEN_HOURS } from './auth/bootstrap.js';
+export { createResetToken, resetPassword, RESET_TOKEN_HOURS } from './auth/password-reset.js';
 export { coreActions } from './actions/index.js';
 export { enqueueWith, startBoss, type BossOptions } from './jobs/boss.js';
 export { packTool, verifyAndExtract, readPackageManifest } from './tools/package.js';

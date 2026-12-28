@@ -14,7 +14,7 @@
 //   own committed transaction, so a long job (sync pages) keeps its progress when it fails later.
 //   A tool that is not active in the workspace is skipped. A failing handler fails the job
 //   (pg-boss retries it); its error is logged by message only.
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import type { PgBoss } from 'pg-boss';
 import { ZtrError, type ActionCtx, type ActionRegistry } from '@ztr/sdk';
 import { schema, withWorkspace, type Db } from '@ztr/db';
@@ -128,6 +128,8 @@ async function installState(db: Db, workspaceId: string, toolId: string): Promis
   return row?.state ?? null;
 }
 
+const JOB_IDLE_LIMIT = '15min';
+
 /**
  * Runs one job for one workspace as the tool's system principal; false when the tool is not
  * active there. A `restrictOnly` job (a removal or pause upstream) also runs while it is paused.
@@ -144,6 +146,10 @@ export async function runToolBackgroundJob(deps: BackgroundDeps, job: ToolBackgr
   // Outside `withRun` (and without the enrichment grant) a job makes no priced call.
   const plain = grant ? o : { requireBudget: true };
   await withWorkspace(deps.db, workspaceId, async (tx) => {
+    // This transaction waits while the job works in the others (`transaction`, `withRun`), for longer than the
+    // pool's idle limit when a provider is slow: Postgres would close it and a job that did its work would fail
+    // and run again. pg-boss gives a job 15 minutes, so that is the limit here.
+    await tx.execute(sql`select set_config('idle_in_transaction_session_timeout', ${JOB_IDLE_LIMIT}, true)`);
     const ctx: JobCtx = {
       ...toolCtx(ld, job.toolId, tx, workspaceId, plain),
       transaction: (fn) => withWorkspace(deps.db, workspaceId, (itx) => fn(toolCtx(ld, job.toolId, itx, workspaceId, plain))),

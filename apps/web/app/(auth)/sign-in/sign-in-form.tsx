@@ -112,6 +112,9 @@ export function SignInForm() {
             {isSubmitting && <LoaderCircleIcon className="animate-spin" animated={false} />}
             Continue
           </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            Forgot your password? Run <code>./ztr reset-password</code> on the server.
+          </p>
         </form>
       </Form>
     </Screen>

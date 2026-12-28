@@ -37,7 +37,7 @@ export const mailboxPasswordLinkStep = (credentialName: string = MAILBOX_CREDENT
         { name: 'imap_host', label: 'Server for reading mail, IMAP (Gmail: imap.gmail.com)', secret: false },
       ],
     }),
-    `The call returns a one-time link, valid for 15 minutes. Give it to the person; manage_tools key_link_status with credentialName ${credentialName} says when the password is saved. The password is bound to the two servers entered with it. Microsoft 365 does not accept a password for reading mail, so such a mailbox needs the Microsoft sign-in instead.`,
+    `Make the call first: it returns the one-time link, valid for 15 minutes. Give the person the link with the question; manage_tools key_link_status with credentialName ${credentialName} says when the password is saved. The password is bound to the two servers entered with it. Microsoft 365 does not accept a password for reading mail, so such a mailbox needs the Microsoft sign-in instead.`,
     {
       needs,
       slots: { url: APP_PASSWORD_URL },
@@ -113,7 +113,7 @@ export const mailboxSendTestStep = (mailboxId: string): Step =>
 export function mailboxSigninStep(provider: 'google' | 'microsoft', clientConfigured: boolean): Step | null {
   if (!clientConfigured) return null;
   const name = provider === 'google' ? 'Google' : 'Microsoft';
-  return makeStep('mailbox_signin', tools('mailbox_signin', { provider }), `The ${name} app of this workspace is set up, so a sign-in link works. The link is valid for 10 minutes.`, {
+  return makeStep('mailbox_signin', tools('mailbox_signin', { provider }), `The ${name} app of this workspace is set up, so a sign-in link works. Make the call first: it returns the link, valid for 10 minutes. Give it to the person with the question.`, {
     needs,
     slots: { provider: name },
     human: { reason: 'the person signs in to the mailbox in their browser', where: 'provider_signin' },

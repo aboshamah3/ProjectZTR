@@ -42,7 +42,9 @@ if (role !== 'worker') {
   if (!(await getSystemStatus(deps)).initialized) {
     console.log('[core] this instance has no owner yet; run "ztr setup-link" here to get a link for claiming it');
   }
-  server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
+  // Caddy keeps an idle connection for 2 minutes. Node's own 5 s would close it at the moment Caddy sends the next call
+  // on it: a 502 for a write or an assistant's call. Closing the server closes the idle ones at once.
+  server = serve({ fetch: app.fetch, port: env.PORT, serverOptions: { keepAliveTimeout: 130_000 } }, (info) => {
     console.log(`ztr core (${role}) listening on :${info.port}`);
   });
 }

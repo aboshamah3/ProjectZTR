@@ -61,11 +61,14 @@ function DataGridTableBase({ children }: { children: ReactNode }) {
 }
 
 function DataGridTableHead({ children }: { children: ReactNode }) {
-  const { props } = useDataGrid();
+  const { props, table, isLoading } = useDataGrid();
+  const empty = !isLoading && table.getRowModel().rows.length === 0;
 
   return (
     <thead
       className={cn(
+        // The one cell that says "nothing yet" spans the columns a phone hides too, which pushes the heading aside.
+        empty && 'max-sm:hidden',
         props.tableClassNames?.header,
         props.tableLayout?.headerSticky && props.tableClassNames?.headerSticky,
       )}

@@ -10,6 +10,7 @@ import { authorize } from '../registry/authorize.js';
 import { executeAction } from '../registry/execute.js';
 import { executeDepsOf } from '../http/actions-routes.js';
 import { asActionTool, withoutMarks } from './format.js';
+import { inputFor } from './input.js';
 import { hintsOf } from './tool-hints.js';
 import { unlist } from './tools-operator.js';
 import { PINNED_BY_WORKFLOW } from './tools-workflow.js';
@@ -56,7 +57,7 @@ export function registerPinnedTools(server: McpServer, deps: AppDeps, principal:
         inputSchema: fromJsonSchema<Record<string, unknown>>(deps.registry.describe(def.id).inputSchema, passThrough),
         annotations: hintsOf(def),
       },
-      async (args) => asActionTool(def.id, () => executeAction(executeDepsOf(deps), def.id, withoutMarks(args ?? {}), principal)),
+      async (args) => asActionTool(def.id, () => executeAction(executeDepsOf(deps), def.id, inputFor(def, withoutMarks(args ?? {})), principal)),
     );
     if (UNLISTED_PINNED.has(def.id)) unlist(server, tool);
   }

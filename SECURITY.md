@@ -14,8 +14,8 @@ real passwords, keys and data of other people. A problem in one tool belongs her
 
 ## Which versions get fixes
 
-No version is out yet, so there is nothing for Settings to offer. Until the first one, a fix goes into the code here: get
-the newest code of both repositories and build ZTR again ([how](docs/updates.md#before-the-first-release)).
+The newest code. A fix goes into the code here: get the newest code of both repositories and build ZTR again
+([how](docs/updates.md#getting-newer-code)). For numbered versions:
 
 The newest one. A fix comes as a new version, and Settings offers it to every installation that looks for updates
 ([docs/updates.md](docs/updates.md)). A fix in a module (a tool you can add) does not need a new version of ZTR: it comes in

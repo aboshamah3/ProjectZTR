@@ -12,4 +12,4 @@ There are five steps:
 
 The first three steps are free and nothing is sent. Writing by hand is free too and needs no setup. You can put a step aside and come back to it later.
 
-For the assistant: call `next` first and after every step. Say its `plain` text and its `plan`, ask its one question, wait for the answer, then make its `call`. When the person says no, say `withoutIt` and make the `skip` call. If you can see the product (a folder with code, a website), write the answers yourself and ask if they are right.
+For the assistant: call `next` first and after every step. Say its `plain` text and its `plan`, ask its one question, wait for the answer, then make its `call`. When the person must open a link (a key, a sign-in), make the call first: it gives you the link. When the person says no, say `withoutIt` and make the `skip` call. If you can see the product (a folder with code, a website), write the answers yourself and ask if they are right.

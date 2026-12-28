@@ -244,7 +244,7 @@ export const OUTSIDE_TEXT: Readonly<Record<string, readonly string[]>> = {
   'offer.save': ['offer.**'],
 
   // Contacts, companies and deals: names and answers people, forms and providers supplied.
-  'people.list': ['people[].displayName', 'people[].company', 'people[].primaryEmail?', 'people[].primaryPhone?'],
+  'people.list': ['people[].displayName', 'people[].company', 'people[].primaryEmail?', 'people[].primaryPhone?', 'people[].country?'],
   'people.get': [
     'displayName',
     'country?',
@@ -380,6 +380,7 @@ export const OUTSIDE_TEXT: Readonly<Record<string, readonly string[]>> = {
       'inReplyTo.text',
       'proposed.subject',
       'proposed.text',
+      'message.subject',
       'message.text',
       'message.from',
       'candidates[].name',
@@ -436,9 +437,11 @@ export function outsidePaths(actionId: string, field?: string): string[] {
  * `summary.permission` or `summary.import` is covered without being named here.
  */
 export function summaryPaths(view: Record<string, unknown>): string[] {
-  const summary = view.summary as { permission?: unknown; import?: unknown } | undefined;
+  const summary = view.summary as { permission?: unknown; import?: unknown; launch?: unknown } | undefined;
   if (summary?.permission) return ['summary.title', 'summary.permission.person', 'summary.permission.evidence'];
   if (summary?.import) return ['summary.title', 'summary.import.statement'];
+  // The message is written out with the name of a contact in it.
+  if (summary?.launch) return ['summary.launch.message.subject', 'summary.launch.message.text'];
   return view.kind === 'dispatch' ? ['summary.title'] : [];
 }
 

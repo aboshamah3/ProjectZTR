@@ -57,7 +57,8 @@ export function summaryLine(s: ApprovalSummary): string {
   if (s.recipients !== undefined) parts.push(`${s.recipients} recipient(s)`);
   if (s.sender) parts.push(`from ${s.sender}`);
   parts.push(s.maxMicros === null ? 'cost unknown' : `at most ${usdAtMost(s.maxMicros)}`);
-  return parts.join(', ');
+  const message = s.launch?.message;
+  return parts.join(', ') + (message ? `. The first message: ${[message.subject, message.text].filter(Boolean).join(' / ')}` : '');
 }
 
 /** What `approve` answers: the decision's status and, for an approved action, its result. */
@@ -125,8 +126,8 @@ export function registerApproveTool(server: McpServer, deps: AppDeps, principal:
       inputSchema: z.object({
         approvalId: z.string().min(1).max(100),
         decision: z.enum(['approve', 'reject']),
-        /** Required: a call without it is refused (`forbidden`), like one with a wrong hash. */
-        bindingHash: z.string().max(200).optional(),
+        /** A wrong one is refused (`forbidden`). */
+        bindingHash: z.string().min(1).max(200).describe('bindingHash from get_approval for this ticket'),
       }),
       annotations: DECIDES,
     },
@@ -157,7 +158,7 @@ export function registerApproveTool(server: McpServer, deps: AppDeps, principal:
         }
         const answer = inputResponse(responses, 'confirm') as { kind?: string; action?: string; content?: { approve?: unknown } };
         if (answer.action === 'cancel' || answer.action === undefined) {
-          return toolResult({ approvalId: args.approvalId, status: 'pending', note: 'the person did not answer; nothing was decided' });
+          return toolResult({ approvalId: args.approvalId, status: 'pending', note: 'The person did not answer; nothing was decided. If no confirmation box appeared, the person decides in the web app: Dashboard, Approvals.' });
         }
         // The person's answer decides; the `decision` argument is ignored on this path.
         const decision = answer.action === 'accept' && answer.content?.approve === true ? 'approve' : 'reject';

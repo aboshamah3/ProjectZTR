@@ -15,7 +15,7 @@ import { ProviderCards, type ProviderControls } from '@/components/hub/provider-
 import { connectionOf, vendorKeyName } from '@/lib/ztr/connections';
 import { AI_KEY_REQUIRED, REAPPROVAL_REQUIRED, permissionList } from '@/lib/ztr/tool-state';
 import { useAction, useRunAction } from '@/lib/ztr/query';
-import { useReturnTo } from '../../components/return-to';
+import { useReturnTo, withReturnTo } from '../../components/return-to';
 import { errorText, newKey } from '../../components/util';
 import type { Waiting } from '../../workspace/components/package-state';
 import type { CardStatus, Membership } from './catalog';
@@ -60,7 +60,7 @@ export function ToolPanel({
   const manifest = useUiManifest();
   const creds = useAction('credentials.list', {});
   const install = useRunAction('tools.install');
-  const { markConnected } = useReturnTo();
+  const { markConnected, returnTo } = useReturnTo();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const whole = useModule(tool);
@@ -107,7 +107,8 @@ export function ToolPanel({
           {
             onSuccess: (r) => {
               if (r.note) toast.error(r.note);
-              if (r.state === 'active') {
+              // Without a mailbox it is added only: the button below says what comes next.
+              if (r.state === 'active' && !membership.needsMailbox) {
                 toast.success(`${tool.name} is connected.`);
                 markConnected();
               }
@@ -161,6 +162,11 @@ export function ToolPanel({
       {inRow ? null : why}
       {/* A tool with nothing to set still says how it is doing. */}
       {!inRow && !content.available && content.status ? <StatusLine view={content.status.view} toolId={id} /> : null}
+      {membership.needsMailbox && connection?.state === 'active' ? (
+        <Button size="sm" className="self-start" asChild>
+          <Link href={withReturnTo('/settings/tools/mailboxes', returnTo)}>Connect a mailbox</Link>
+        </Button>
+      ) : null}
       {!installed ? (
         inRow ? (
           <div className="flex flex-col gap-2 px-3 py-2.5">

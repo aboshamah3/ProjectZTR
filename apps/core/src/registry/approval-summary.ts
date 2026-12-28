@@ -30,6 +30,8 @@ export interface ApprovalSummary {
   sender?: string;
   /** Set on a ticket with no cost estimate (`preview.costNote`): it says there is no maximum. */
   costNote?: string;
+  /** Set on a ticket for a campaign launch: which campaign, and how its first message reads. */
+  launch?: LaunchFacts;
   /** Set on a ticket for a permission grant: who, where, what for and what the assistant says proves it. */
   permission?: PermissionFacts;
   /** Set on a ticket for a CSV import marked as consent: how many rows and addresses, and what the assistant says proves it. */
@@ -38,6 +40,15 @@ export interface ApprovalSummary {
   change?: RuleChange;
   /** Set on a ticket for the update of a module: both versions and what the new one may do that the old one may not. */
   update?: ToolUpdate;
+}
+
+export interface LaunchFacts {
+  campaign: string;
+  /**
+   * The first message as one of the people gets it, and only its start; null when the launch was reviewed again
+   * since the ticket: then a yes to this ticket starts nothing.
+   */
+  message: { subject: string | null; text: string } | null;
 }
 
 export interface PermissionFacts {
@@ -112,24 +123,28 @@ export async function approvalSummary(tx: Tx, row: SummaryRow): Promise<Approval
   }
   const change = preview.reason === LOOSENS_RULE ? ruleChange(preview.change) : null;
   if (change) return { title: `${change.title}. Now: ${change.from}. New: ${change.to}`, maxMicros: 0, basis: null, change };
-  const title = str(preview.title) ?? row.actionId ?? 'Run an action';
+  let title = str(preview.title) ?? row.actionId ?? 'Run an action';
   if (preview.reason === TOOL_UPDATE && preview.update) return { title, maxMicros: 0, basis: null, update: preview.update as ToolUpdate };
   let recipients: number | undefined;
   let sender: string | undefined;
   let launchMax: number | null = null;
+  let launch: LaunchFacts | null = null;
   if (row.actionId === LAUNCH_SUBMIT) {
-    const launchId = (row.input as { launchId?: unknown } | null)?.launchId;
+    const { launchId, contentHash } = (row.input ?? {}) as { launchId?: unknown; contentHash?: unknown };
     if (typeof launchId === 'string' && isUuid(launchId)) {
       recipients = await launchRecipientCount(tx, launchId).catch(() => undefined);
       // The launch's sender(s) and its reviewed maximum cost.
       const [l] = await tx
-        .select({ senders: schema.campaignLaunch.senders, maxCostMicros: schema.campaignLaunch.maxCostMicros })
+        .select({ senders: schema.campaignLaunch.senders, maxCostMicros: schema.campaignLaunch.maxCostMicros, contentHash: schema.campaignLaunch.contentHash, campaign: schema.campaign.name })
         .from(schema.campaignLaunch)
+        .innerJoin(schema.campaign, eq(schema.campaign.id, schema.campaignLaunch.campaignId))
         .where(eq(schema.campaignLaunch.id, launchId))
         .limit(1);
       if (l) {
         launchMax = l.maxCostMicros ?? null;
         sender = (await launchSenders(tx, l.senders)) ?? undefined;
+        launch = { campaign: cut(l.campaign, CAMPAIGN_MAX), message: l.contentHash === contentHash ? await firstMessage(tx, launchId) : null };
+        title = `Start the campaign "${launch.campaign}"`;
       }
     }
   }
@@ -141,7 +156,30 @@ export async function approvalSummary(tx: Tx, row: SummaryRow): Promise<Approval
     basis,
     ...(sender ? { sender } : {}),
     ...(costNote ? { costNote } : {}),
+    ...(launch ? { launch } : {}),
   };
+}
+
+const CAMPAIGN_MAX = 120;
+const SUBJECT_MAX = 200;
+const TEXT_MAX = 300;
+
+const cut = (v: string, max: number): string => {
+  const text = oneLine(v);
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+};
+
+/** The start of the first message of a reviewed launch, as the first of the people gets it. */
+async function firstMessage(tx: Tx, launchId: string): Promise<LaunchFacts['message']> {
+  const [m, r] = [schema.campaignLaunchMessage, schema.campaignLaunchRecipient];
+  const [first] = await tx
+    .select({ subject: m.subject, body: m.body })
+    .from(m)
+    .innerJoin(r, and(eq(r.launchId, m.launchId), eq(r.personId, m.personId), eq(r.state, 'included')))
+    .where(and(eq(m.launchId, launchId), eq(m.state, 'ready')))
+    .orderBy(asc(m.stepPosition), asc(m.personId))
+    .limit(1);
+  return first ? { subject: first.subject === null ? null : cut(first.subject, SUBJECT_MAX), text: cut(first.body ?? '', TEXT_MAX) } : null;
 }
 
 /** The two rules of a ticket that loosens one, or null when a text is missing (erasing a person can take them out). */

@@ -22,7 +22,7 @@
 - **web** (`apps/web`) is a separate Node server. It gets no core secrets. The browser talks to core on the same
   origin, so Better Auth cookies, OAuth redirects and the CSRF origin check all see one origin
   (`ZTR_BASE_URL` = `ZTR_WEB_ORIGIN`). Core's unknown routes answer JSON 404, never HTML.
-- **cli** (`apps/cli`) is `ztr`, inside the core container: migrate, init, setup-link, setup, connect, next, token,
+- **cli** (`apps/cli`) is `ztr`, inside the core container: migrate, init, setup-link, reset-password, setup, connect, next, token,
   limits, status, actions, apply, tools, tool pack/index/keygen. `./ztr` at the top of the folder is a small host script
   that passes commands on to it and starts the scripts in `deploy/` (upgrade, backup, restore, address, uninstall).
 - A browser that opens `/mcp` is sent to the page `/connect`; an assistant that calls it reaches core.
@@ -150,7 +150,7 @@ person shows on the Dashboard under "Needs your review".
 
 - **Routes**: the four pages live in the `(hubs)` route group, `apps/web/app/(hubs)/<page>/`; the navigation is
   `apps/web/config/menu.config.tsx`. The pages a person can reach before or while signing in (`/first-run`, `/sign-in`,
-  `/consent`, `/pair`) are in `(auth)`. `/connect` is public and holds no secret.
+  `/reset-password`, `/consent`, `/pair`) are in `(auth)`. `/connect` is public and holds no secret.
 - **`ui.manifest`** tells the web app which panels the installed tools have, by slot, and the state of each tool. Tools add
   no navigation entry; the settings form of a tool is the `settings.tool` slot (see
   [tool-authoring.md](tool-authoring.md#panel-slots)).

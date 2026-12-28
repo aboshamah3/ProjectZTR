@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import { Moon, UserRound } from 'pulsoicon-react';
+import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { useSession } from '@/providers/auth-provider';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -68,9 +69,12 @@ export function UserDropdownMenu({ trigger }: { trigger: ReactNode }) {
           />
         </DropdownMenuItem>
         <div className="mt-1 p-2">
-          <Button variant="outline" size="sm" className="w-full" onClick={() => void logOut()}>
-            Log out
-          </Button>
+          {/* An entry of the menu, so the arrow keys reach it; the plain one, so it keeps the button's look. */}
+          <DropdownMenuPrimitive.Item asChild onSelect={() => void logOut()}>
+            <Button variant="outline" size="sm" className="w-full">
+              Log out
+            </Button>
+          </DropdownMenuPrimitive.Item>
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

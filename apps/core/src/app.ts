@@ -76,6 +76,7 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
   mountBodyLimits(app);
   mountAuthRateLimits(app, deps.limits?.auth);
   app.post('/api/v1/system/claim', claimRateLimit());
+  app.post('/api/v1/system/reset-password', claimRateLimit());
   mountAuth(app, deps.auth);
   mountSystem(app);
   mountPairingRateLimits(app);

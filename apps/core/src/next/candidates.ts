@@ -108,7 +108,7 @@ export const SKIPPABLE_STEPS: ReadonlySet<StepId> = new Set<StepId>([
 
 export const FREE = { price: 'Free.', account: null, signupUrl: null };
 
-type Rest = Partial<Pick<Step, 'human' | 'fill' | 'repeat' | 'needs'>> & { slots?: Record<string, string>; again?: boolean };
+type Rest = Partial<Pick<Step, 'human' | 'fill' | 'repeat' | 'needs' | 'skip'>> & { slots?: Record<string, string>; again?: boolean };
 
 /** One step: its words by id, the reason for the assistant, the call, and what differs from a free step nobody has to help with. */
 export function makeStep(id: StepId, call: Call | null, why: string, { slots, again, ...rest }: Rest = {}): Step {
@@ -133,6 +133,12 @@ type Tool = SalesState['tools'][number];
 type Launch = SalesState['launches'][number];
 type Run = SalesState['failedRuns'][number];
 
+const FAILED_RUN = 'failed_run_';
+/** What `system.next.skip` stores for one failed run: the next one that fails is still told. */
+export const failedRunSkipId = (runId: string): string => `${FAILED_RUN}${runId.toLowerCase().replace(/[^a-z0-9]/g, '_')}`.slice(0, 64);
+/** Whether a person may put `step` aside: one of `SKIPPABLE_STEPS`, or one failed run. */
+export const maySkip = (step: string): boolean => (SKIPPABLE_STEPS as ReadonlySet<string>).has(step) || step.startsWith(FAILED_RUN);
+
 /** The read that shows a run: a launch through `campaign`, every other run through `get_run`. */
 export function runCall(_state: SalesState, run: Run & { kind?: string }): Call {
   if (run.kind === 'launch' || (run.toolId === null && run.kind === undefined)) return campaign('launch_get', { launchId: run.runId });
@@ -151,7 +157,7 @@ export function runCall(_state: SalesState, run: Run & { kind?: string }): Call 
 const keyLink = (vendor: string, label: string): Call =>
   tools('key_link', { credentialName: `vendor.${vendor}`, kind: 'api_key', label, fields: [{ name: 'api_key', label: 'API key', secret: true }] });
 const KEY_WHY = (t: Tool) =>
-  `The call returns a one-time link, valid for 15 minutes. Give it to the person; manage_tools key_link_status with credentialName vendor.${t.vendor ?? t.id} says when the key is saved, and saving it connects the tool. A key the person pastes in the chat works too: manage_tools connect { id: "${t.id}", apiKey }.`;
+  `Make the call first: it returns the one-time link, valid for 15 minutes. Give the person the link with the question; manage_tools key_link_status with credentialName vendor.${t.vendor ?? t.id} says when the key is saved, and saving it connects the tool. A key the person pastes in the chat works too: manage_tools connect { id: "${t.id}", apiKey }.`;
 const KEY_HUMAN = { reason: 'the person enters the key on the page behind the link', where: 'secure_link' } as const;
 
 /** A first name that is one word of letters: no spaces, so no sentence somebody else wrote fits. */
@@ -200,7 +206,9 @@ export const STEPS = {
       human: { reason: 'a person approves or rejects the ticket', where: 'chat' },
     }),
   failedRun: (state: SalesState, run: Run) =>
-    makeStep('failed_run', runCall(state, run), 'A run failed, or it stopped because the money for it was used up; its status says why and what is left.'),
+    makeStep('failed_run', runCall(state, run), 'A run failed, or it stopped because the money for it was used up; its status says why and what is left. Tell the person. When they know, or do not want to look, make the skip call: it puts only this run aside, and next goes on.', {
+      skip: { tool: 'setup', arguments: { operation: 'skip', step: failedRunSkipId(run.runId) } },
+    }),
   activeRun: (state: SalesState, run: SalesState['activeRuns'][number]) => makeStep('run_status', runCall(state, run), 'Wait for it to finish; its status shows the progress.'),
   budgetSpent: (period: 'day' | 'month') => {
     const { name, slots, until } = SPENT[period];
@@ -313,7 +321,7 @@ export const STEPS = {
   resumeSource: (t: Tool) => makeStep('resume_source', tools('resume', { id: t.id }), 'The tool is installed and has its key, but it is not active.'),
   /** `noMoney`: the spending limit is used up, and only these tools still work. */
   prospectSources: (noMoney: string[] = []) =>
-    makeStep('prospect', { tool: 'prospect', arguments: { operation: 'sources' } }, `${noMoney.length > 0 ? `The spending limit is used up, so use only a source that costs no money, from: ${noMoney.join(', ')} (with several providers connected there, the one that is free or paid with credits). The credits of a plan do not count against the limit. ` : ''}Pick a source and estimate the search. Tell the person the count and the cost and start it only after their yes: ZTR may run it without asking, and no spending limit stops it unless the person switched one on.`, {
+    makeStep('prospect', { tool: 'prospect', arguments: { operation: 'sources' } }, `${noMoney.length > 0 ? `The spending limit is used up, so use only a source that costs no money, from: ${noMoney.join(', ')} (with several providers connected there, the one that is free or paid with credits). The credits of a plan do not count against the limit. ` : ''}Pick a source. When its supports has estimate, estimate the search and tell the person the count and the cost; when it has none, pass a small maxCostUsd (such as 1) to start and tell them that amount as the most it can cost. Start it only after their yes: ZTR may run it without asking, and no spending limit stops it unless the person switched one on.`, {
       needs: {
         price: noMoney.length > 0 ? 'Free, or paid with the credits of a plan you already have; you see how many first.' : 'A search costs money; you see the price first.',
         account: null,
@@ -362,11 +370,14 @@ export const STEPS = {
       `A flagged message blocks the launch${l.firstFlag ? ` (first: ${l.firstFlag})` : ''}. Fix the data and review again, or take the person out (campaign launch_remove_recipient). When the text itself is wrong, change it with campaign update_steps { campaignId, newVersion: true, steps }, then drop this launch (campaign launch_cancel); next brings the new one.`,
       { slots: { count: String(l.flagged) } },
     ),
-  submitLaunch: (l: Launch) =>
+  /** `asks`: the approval mode turns the call into an approval. Else it may start the campaign at once, so the question comes before it. */
+  submitLaunch: (l: Launch, asks: boolean) =>
     makeStep(
-      'submit_launch',
+      asks ? 'submit_launch' : 'start_launch',
       campaign('launch_submit', { launchId: l.id, ...(l.contentHash ? { contentHash: l.contentHash } : {}) }),
-      'The review is clean; a person approves it once. Tell them who gets it, the text and the maximum cost. To drop it instead, use campaign launch_cancel.',
+      asks
+        ? 'The review is clean. This call asks for the approval and sends nothing yet: show the person its summary (who gets it, the text, the most it can cost) and get their yes. To drop it instead, use campaign launch_cancel.'
+        : 'The review is clean. This call may START sending without another question. Before it, show the person who gets it and the text (campaign launch_messages) and the most it can cost (campaign launch_review says it again, with the contentHash to use), and make it only after their yes. To drop it instead, use campaign launch_cancel.',
     ),
   launchEmpty: (l: Launch) =>
     makeStep(

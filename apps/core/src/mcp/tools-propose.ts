@@ -15,6 +15,8 @@ import { authorize } from '../registry/authorize.js';
 import { OWNER_IN_PERSON_ACTIONS, executeAction, ownerInPersonRefusal } from '../registry/execute.js';
 import { isUuid } from '../registry/approval.js';
 import { executeDepsOf } from '../http/actions-routes.js';
+import { inputFor } from './input.js';
+import { shortFor } from './short.js';
 import { asTool, outsidePaths, summaryPaths, withoutMarks } from './format.js';
 import { chatView } from './tools-approve.js';
 import { CHANGES_OUTSIDE, READS } from './tool-hints.js';
@@ -146,7 +148,7 @@ export async function proposeAction(
   assertProposable(deps, args.id, principal);
   let output: unknown;
   try {
-    output = await executeAction(executeDepsOf(deps), args.id, args.input ?? {}, principal, {
+    output = await executeAction(executeDepsOf(deps), args.id, inputFor(deps.registry.get(args.id), args.input ?? {}), principal, {
       ...(args.idempotencyKey !== undefined ? { idempotencyKey: args.idempotencyKey } : {}),
     });
   } catch (err) {
@@ -160,7 +162,7 @@ export async function proposeAction(
     }
     throw err;
   }
-  return (await dispatchTicket(deps, principal.workspaceId, output)) ?? { status: 'executed', output };
+  return (await dispatchTicket(deps, principal.workspaceId, output)) ?? { status: 'executed', output: shortFor(args.id, output) };
 }
 
 export async function getApproval(
@@ -191,7 +193,7 @@ export function registerProposeTools(server: McpServer, deps: AppDeps, principal
       description:
         'Runs any action you can see. Returns status "executed" with the output, "approval_required" with an approvalId ' +
         '(a human must approve; poll get_approval), or "blocked" with the policy reasons and what would unblock each. ' +
-        'Drafting a message always ends in an approval for the dispatch. A result may carry next: { tool, arguments, why }, the call that usually follows.',
+        'A message to one person (a reply, or a WhatsApp or Telegram message) is SENT by this call, unless the approval mode is ask_every: show the person the exact text and get a yes first. A result may carry next: { tool, arguments, why }, the call that usually follows.',
       inputSchema: z.object({
         id: z.string().min(1).max(200),
         input: z.record(z.string(), z.unknown()).optional(),

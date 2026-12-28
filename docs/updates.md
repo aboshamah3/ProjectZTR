@@ -3,18 +3,22 @@
 When a new version of ZTR is released, Settings tells you and offers to install it. Nothing is installed until the
 workspace owner presses **Install**. Everything on this page is in **Settings, Workspace, Updates and modules**.
 
-## Before the first release
+## Getting newer code
 
-There is no release of ZTR and no published list of modules yet, so looking for a new version finds nothing. To get newer
-code into a ZTR that you built yourself, run this in its folder:
+Your ZTR was built from the code, so newer code comes with git, and the card in Settings has nothing to offer for it. Run
+this in the folder of ZTR, as one line, so that it stops when a step fails:
 
 ```sh
-./ztr backup
-git pull && git -C tools pull
-ZTR_TOOLS=bundled ./install.sh --build
+./ztr backup && git pull && git -C tools pull && ./install.sh
 ```
 
-The rest of this page describes how updates arrive once there is a release.
+It makes a backup, gets the newer code of ZTR and of the modules, builds it and starts it. That takes about as long as the first
+time. Your data, passwords and address stay. ZTR goes on running while it is built and is away for a moment at the end.
+If a step fails, read its last lines, fix that and run the same line again.
+
+Then open Settings, Workspace, Updates and modules: a module you have installed keeps its version until you update it there.
+
+The rest of this page describes numbered versions, which Settings offers by itself.
 
 ## What is checked, and how to switch it off
 

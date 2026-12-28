@@ -165,7 +165,7 @@ export function inboxActions(deps: InboxActionDeps = {}): ActionDef<any, any>[] 
     version: 1,
     title: 'Draft a reply',
     description:
-      'Drafts a reply in a conversation as a dispatch awaiting approval (purpose requested_reply). Pass text for a manual reply, or useAi: true to have the AI draft it (created by an AI run, so a human must approve). A thread a sequencing provider delivered has no mailbox of its own: pass mailboxId (one of the conversation\'s replyFrom) to answer from it. Returns the approvalId a person decides; nothing is sent until the dispatch is approved.',
+      'Answers in a conversation (purpose requested_reply). With text, an owner\'s assistant SENDS it with this call, unless the approval mode is ask_every: show the person the exact text and get a yes first. For everybody else, and in ask_every, it waits as a dispatch for an approval. useAi: true has the AI draft it (created by an AI run, so a human must approve). A thread a sequencing provider delivered has no mailbox of its own: pass mailboxId (one of the conversation\'s replyFrom) to answer from it. Returns state (approved: it goes out now; pending_approval: a person decides approvalId first).',
     input: ReplyDraftInput,
     output: ReplyDraftOutput,
     effects: ['write', 'spend'],

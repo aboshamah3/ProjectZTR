@@ -3,8 +3,6 @@
 What is new in each version of ProjectZTR. Settings shows the text of a version when it is released, so it is written
 for the people who use ZTR. The tools have version numbers of their own.
 
-0.1.0 is not out yet. This is what it will bring.
-
 ## 0.1.0
 
 The first public version.
@@ -21,7 +19,7 @@ The first public version.
 - **Tools when you need them.** There are 28, such as data sources, email, booking and payments. ZTR downloads a tool
   when you ask for it and checks it against the list in this version.
 - **One command to install.** `./install.sh` asks where ZTR should live and does the rest. It needs 2 GB of memory and
-  3 GB of free disk space.
+  3 GB of free disk space, or 4 GB and 7 GB when it builds ZTR on your machine.
 - **Updates with one click.** Settings tells you about a new version. Before it installs one it makes a backup, and
   when something fails it goes back to the old version.
 

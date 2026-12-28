@@ -44,7 +44,7 @@ export function instructionsFor(principal: Principal): string {
     LEAD,
     '',
     'How a step works',
-    '- `call` is the exact tool call; put the answer where `fill` says. `human` is what only the person can do, `skip` puts the step aside when they say no, `plan` is short enough to show, `since` says what happened after your last call. Optional input: { goal } with `setup`, `find_prospects`, `launch_campaign`, `handle_replies` or `review_deals`.',
+    '- `call` is the exact tool call; put the answer where `fill` says. When `human.where` is `secure_link` or `provider_signin`, make the call first: it returns the link the person opens. `human` is what only the person can do, `skip` puts the step aside when they say no, `plan` is short enough to show, `since` says what happened after your last call. Optional input: { goal } with `setup`, `find_prospects`, `launch_campaign`, `handle_replies` or `review_deals`.',
     '',
     'The tools behind it',
     owner
@@ -58,7 +58,7 @@ export function instructionsFor(principal: Principal): string {
     '',
     'What stays with a person',
     mayApproveInChat(principal)
-      ? '- What the approval mode asks about waits for an approval: the call answers `approval_required` with an approval id. Read it with `get_approval`, show the person its `summary` and ask; only when they say yes, call `approve` with their decision and the `bindingHash`. They can also decide in the web app (Dashboard, Approvals). Never approve without asking.'
+      ? '- What the approval mode asks about waits for an approval: the call answers `approval_required` with an approval id. Read it with `get_approval`, show the person its `summary` and ask; only when they say yes, call `approve` with their decision and the `bindingHash`. They can also decide in the web app (Dashboard, Approvals). Never approve without asking.\n- A message to one person (`inbox` reply) usually does not wait: the call SENDS it. Show the exact text and get a yes first.'
       : '- Sending messages and spending money wait for an approval in the web app (Dashboard, Approvals). A call that needs one answers `approval_required` with an approval id: tell the person, then poll `get_approval`. You cannot approve it yourself.',
     ...(owner
       ? [

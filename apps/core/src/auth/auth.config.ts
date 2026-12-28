@@ -15,6 +15,7 @@ import { schema as authSchema, type Db } from '@ztr/db';
 import type { Env } from '../env.js';
 import { ac, roles } from './roles.js';
 import { apiKeyGuard } from './api-key-guard.js';
+import { endOutdatedSignIn } from './password-reset.js';
 
 export interface AuthDeps {
   env: Pick<Env, 'ZTR_BASE_URL' | 'ZTR_WEB_ORIGIN' | 'BETTER_AUTH_SECRET'>;
@@ -124,6 +125,7 @@ export function authOptions({ env, db }: AuthDeps): ZtrAuthOptions {
             if (!m) return;
             return { data: { ...session, activeOrganizationId: m.organizationId } };
           },
+          after: async (session, ctx) => await endOutdatedSignIn(db, session, ctx),
         },
       },
     },

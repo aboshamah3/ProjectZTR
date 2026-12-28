@@ -22,7 +22,8 @@
 #   --http-port N, --https-port N
 #                              other host ports (a domain needs 80 or 443)
 #   --build                    builds the images on this machine instead of downloading them (also the
-#                              update of an install that runs its own build)
+#                              update of an install that runs its own build). A copy without a fixed list of
+#                              modules (registry/pinned/) has no images to download and always builds
 #   --no-updater, --updater    the updater installs an update when the owner asks for it in Settings: two
 #                              systemd units on this server (deploy/updater.sh). A first install sets it up
 #                              where that works, unless --no-updater; a later run only with --updater
@@ -60,8 +61,10 @@
 # overwritten: later runs fill in missing or empty keys, and a new --address or port changes the address
 # keys (deploy/address.sh does only that).
 # The images are downloaded from ZTR_IMAGE_ADDRESS (deploy/.env.template), in the version of this copy
-# of the code (kept as ZTR_VERSION). While that address is empty they are built here. Keys still named
-# with the legacy prefix are renamed to ZTR_* in place first (values untouched, never printed).
+# of the code (kept as ZTR_VERSION). While that address is empty, or this copy has no fixed list of modules
+# (registry/pinned/), they are built here, with all modules inside; the repository of the modules is cloned
+# into tools/ when it is not there. Keys still named with the legacy prefix are renamed to ZTR_* in place
+# first (values untouched, never printed).
 # Keep this file and deploy/lib/ask.sh working with bash 3.2 and the tools of macOS.
 set -euo pipefail
 
@@ -91,10 +94,11 @@ BUILD=0
 UPDATER="" # 1 with --updater, 0 with --no-updater
 PROJECT_DEFAULT=ztr-stack
 MIN_MEMORY_MB=1700      # the containers may use 1600 MB together; a "2 GB" server reports about 1900
-BUILD_MEMORY_MB=3500    # below this, building the images can stall
+MIN_BUILD_MEMORY_MB=2800 # building the images takes 2500 MB (measured), and the system needs some too
+BUILD_MEMORY_MB=3500    # below this, building the images can take very long
 MIN_DISK_MB=3000        # a first install: downloaded images and an empty database (measured: 2400 MB), and room for data
 MIN_DISK_AGAIN_MB=1800  # a later run: newer images (measured: 1630 MB, when they share nothing with the old ones)
-MIN_BUILD_DISK_MB=5000  # the same two when the images are built here, with their build files
+MIN_BUILD_DISK_MB=7000  # the same two when the images are built here, with their build files
 MIN_BUILD_DISK_AGAIN_MB=2000
 PROXY_SITE_ADDRESS="http://:8088" # behind-proxy: the compose Caddy's plain-HTTP listener
 PROXY_COMPOSE_FILE="docker-compose.yml:docker-compose.behind-proxy.yml" # relative to deploy/
@@ -111,6 +115,7 @@ WORKING=0     # 1 once something may have been changed
 ENDED=0       # 1 when this script chose the exit code itself
 STATUS=""     # ready, claimed or dry-run; a run that ends early gets its status from the exit code
 MESSAGE=""    # the problem lines, for `next`
+WARNINGS=""   # what may go wrong later, for `next` too
 NEXT=""
 RESULT_URL="" # the address, once it is known to be usable
 SETUP_URL=""
@@ -144,7 +149,8 @@ finish() { # the EXIT trap: fixed exit codes and the one JSON object
       130) STATUS=stopped ;;
       *) STATUS=refused ;;
     esac
-    [ "$code" = 0 ] || { NEXT="$MESSAGE"; SETUP_URL=""; }
+    if [ "$code" != 0 ]; then NEXT="$MESSAGE"; SETUP_URL=""; fi
+    if [ "$STATUS" = dry-run ] || [ "$STATUS" = failed ]; then NEXT="$NEXT$WARNINGS"; fi
     printf '{"status":%s,"url":%s,"mcpUrl":%s,"setupUrl":%s,"next":%s}\n' "$(json_string "$STATUS")" \
       "$(json_string "$RESULT_URL")" "$(json_string "${RESULT_URL:+$RESULT_URL/mcp}")" "$(json_string "$SETUP_URL")" "$(json_string "$NEXT")" >&3
   fi
@@ -242,14 +248,27 @@ fi
 unset ZTR_SITE_ADDRESS ZTR_BASE_URL ZTR_WEB_ORIGIN ZTR_HTTP_PORT ZTR_HTTPS_PORT ZTR_BIND_ADDRESS ZTR_PROXY_PORT ZTR_IMAGE_ADDRESS ZTR_VERSION ZTR_CORE_MEMORY_MB
 
 # Where the images come from: deploy/.env, else the template (which fills it into deploy/.env below).
-# Empty means nothing is published yet, so they are built here.
+# Empty means nothing is published yet, so they are built here. The same goes for a copy without the fixed list
+# of modules: every release has one, so for this copy nothing was published.
 IMAGE_ADDRESS=""
 [ ! -f "$ENV_FILE" ] || IMAGE_ADDRESS="$(env_get ZTR_IMAGE_ADDRESS "$ENV_FILE")"
 TEMPLATE_IMAGE_ADDRESS=""
 [ ! -f "$TEMPLATE" ] || TEMPLATE_IMAGE_ADDRESS="$(env_get ZTR_IMAGE_ADDRESS "$TEMPLATE")"
 IMAGE_ADDRESS="${IMAGE_ADDRESS:-$TEMPLATE_IMAGE_ADDRESS}"
+RELEASED=0
+[ ! -f "$ROOT/registry/pinned/index.json" ] || RELEASED=1
 DOWNLOAD=0
-[ "$BUILD" = 1 ] || [ -z "$IMAGE_ADDRESS" ] || DOWNLOAD=1
+[ "$BUILD" = 1 ] || [ -z "$IMAGE_ADDRESS" ] || [ "$RELEASED" = 0 ] || DOWNLOAD=1
+# Without that list the image can only be built with the modules inside, from tools/.
+has_tools() { local f; for f in "$ROOT"/tools/*/tool.json; do [ ! -f "$f" ] || return 0; done; return 1; }
+TOOLS_FROM="" # the repository to clone into tools/, when they are missing
+if [ "$RELEASED$MIGRATE_ONLY$ENV_ONLY" = 000 ]; then
+  [ -n "${ZTR_TOOLS:-}" ] || [ ! -f "$ENV_FILE" ] || ZTR_TOOLS="$(env_get ZTR_TOOLS "$ENV_FILE")"
+  export ZTR_TOOLS="${ZTR_TOOLS:-bundled}"
+  if [ "$ZTR_TOOLS" = bundled ] && [ -f "$TEMPLATE" ] && ! has_tools; then
+    TOOLS_FROM="$(env_get ZTR_TOOLS_ADDRESS "$TEMPLATE" | sed -e "s|{account}|${TEMPLATE_IMAGE_ADDRESS##*/}|" -e 's|/releases/download$||')"
+  fi
+fi
 
 # The address: one public origin. --address, else --base-url, else --site-address; when none is given,
 # the one in deploy/.env, else the template's. deploy/address.sh has the rules. An address that cannot
@@ -324,6 +343,7 @@ step() {
   if [ "$DRY_RUN" = 1 ]; then echo "==> [dry-run] step $STEP/$TOTAL: $*"; else echo "==> step $STEP/$TOTAL: $*"; fi
 }
 info() { echo "    $*"; }
+warn() { WARNINGS="$WARNINGS Warning: $*"; info "warning: $*"; }
 
 # Runs (or, in dry-run, prints) a compose command. The printed form never carries secrets.
 run_compose() {
@@ -386,10 +406,14 @@ PROBLEMS=0
 MACHINE_CHECKED=0
 problem() {
   PROBLEMS=$((PROBLEMS + 1))
-  if [ "$DRY_RUN" = 1 ]; then info "would stop: $*"; else note "$*"; fi
+  if [ "$DRY_RUN" = 1 ]; then WARNINGS="$WARNINGS Would stop: $*"; info "would stop: $*"; else note "$*"; fi
 }
 check_programs() {
   command -v curl >/dev/null 2>&1 || problem "curl is missing. Install it with your package manager (for example: sudo apt install curl)."
+  if [ -n "$TOOLS_FROM" ]; then
+    command -v git >/dev/null 2>&1 || problem "git is missing. Install it with your package manager (for example: sudo apt install git)."
+    [ -z "$(ls -A "$ROOT/tools" 2>/dev/null)" ] || problem "the folder $ROOT/tools is there, but no modules are in it. Move it away and run this again: ZTR then gets them by itself."
+  fi
   if ! command -v docker >/dev/null 2>&1; then
     problem "Docker is missing. Install it (https://docs.docker.com/engine/install/) and run this again."
     return 0
@@ -409,13 +433,20 @@ check_machine() { # memory, processor and disk as Docker sees them (on macOS and
   esac
   case "$mem" in ''|*[!0-9]*) mem="" ;; *) mem=$((mem / 1048576)) ;; esac
   if [ -n "$mem" ] && [ "$mem" -gt 0 ]; then
-    if [ "$mem" -lt "$MIN_MEMORY_MB" ]; then
+    if [ "$DOWNLOAD" != 1 ] && [ "$mem" -lt "$MIN_BUILD_MEMORY_MB" ]; then
+      if [ "$BUILD$RELEASED" = 11 ] && [ -n "$IMAGE_ADDRESS" ]; then
+        problem "building ZTR needs a machine with 4 GB of memory, and Docker has only $mem MB here. Run this again without --build: ZTR is then downloaded, and 2 GB is enough."
+      else
+        problem "ZTR has to be built on this machine, which needs 4 GB of memory, and Docker has only $mem MB here. Use a machine with 4 GB or more and run this again. Many hosting companies can give a server more memory in their panel; in Docker Desktop it is under Settings, Resources."
+      fi
+    elif [ "$mem" -lt "$MIN_MEMORY_MB" ]; then
       problem "Docker has $mem MB of memory and ZTR needs $MIN_MEMORY_MB MB. Use a machine with 2 GB or more (in Docker Desktop: Settings, Resources)."
     elif [ "$DOWNLOAD" != 1 ] && [ "$mem" -lt "$BUILD_MEMORY_MB" ]; then
-      info "warning: Docker has $mem MB of memory. ZTR runs with that, but building the images can take very long or stall; 4 GB is comfortable."
+      warn "Docker has $mem MB of memory. ZTR runs with that, but building the images can take very long; 4 GB is comfortable."
     fi
   fi
-  [ ! -e "$ENV_FILE" ] || need="$again"
+  # The database is made after the images, so where it exists an earlier run had room for them.
+  if [ -e "$ENV_FILE" ] && docker volume inspect "${PROJECT}_pg-data" >/dev/null 2>&1; then need="$again"; fi
   [ -n "$dir" ] && [ -d "$dir" ] || dir="$ROOT" # Docker Desktop keeps its files inside its own machine
   free="$(free_mb "$dir")"
   if [ -n "$free" ] && [ "$free" -lt "$need" ]; then
@@ -439,7 +470,7 @@ check_address() { # does the name lead here, and are its ports free?
     http="$ADDR_HTTP"; https="$ADDR_HTTPS"; bind="$ADDR_BIND"
     if [ "$ADDRESS_GIVEN" = 1 ] && [ "$ADDR_URL" != "$CURRENT_URL" ] && [ "$ADDR_URL" != "$ADDRESS_CHECKED" ] && ! addr_is_local "$ADDR_HOST"; then
       if ! addr_check_points_here "$ADDR_HOST"; then problem "$ADDR_ERROR"
-      elif [ -n "$ADDR_NOTE" ]; then info "warning: $ADDR_NOTE"; fi
+      elif [ -n "$ADDR_NOTE" ]; then warn "$ADDR_NOTE"; fi
     fi
   else
     http="$(addr_current ZTR_HTTP_PORT "$ENV_FILE")"; https="$(addr_current ZTR_HTTPS_PORT "$ENV_FILE")"
@@ -570,8 +601,28 @@ if [ "$ENV_ONLY" = 1 ]; then
   exit 0
 fi
 PUBLIC_URL="$RESULT_URL"
+BUILD_TAKES="ZTR is built on this machine. That can take a quarter of an hour or longer; let it run."
 
 # --- 3-6. images, database, migrations, stack -----------------------------------------------------
+# Clones the modules into tools/, on its branch, at the newest commit that belongs to this copy of the code: each
+# names one of ours in .github/projectztr-commit. When none is known here (a clone with --depth 1), the newest.
+fetch_tools() {
+  local dir="$ROOT/.tools-download" commit own # becomes tools/ when it is complete, so a run that is cut off leaves no half of it
+  if [ "$DRY_RUN" = 1 ]; then info "would get the modules (tools) from $TOOLS_FROM into tools/"; return 0; fi
+  info "getting the modules (tools) from $TOOLS_FROM into tools/"
+  rm -rf "${dir:?}"
+  GIT_TERMINAL_PROMPT=0 git clone --quiet "$TOOLS_FROM" "$dir" \
+    || die "could not get the modules from $TOOLS_FROM (git's message is above). Check the internet connection and run ./install.sh again: it continues where it stopped."
+  for commit in $(git -C "$dir" rev-list HEAD); do
+    own="$(git -C "$dir" show "$commit:.github/projectztr-commit" 2>/dev/null | sed -n '/^[0-9a-f]\{40\}$/p')" || own=""
+    if [ -n "$own" ] && git -C "$ROOT" merge-base --is-ancestor "$own" HEAD 2>/dev/null; then
+      git -C "$dir" reset --quiet --hard "$commit"
+      break
+    fi
+  done
+  [ ! -d "$ROOT/tools" ] || rmdir "$ROOT/tools" # it is empty: check_programs looked
+  mv "$dir" "$ROOT/tools"
+}
 # ZTR_VERSION is the tag Compose uses: this copy's version for downloaded images, "local" (the default)
 # for images built here. It is written only once the images are there, so a failed run keeps the old one.
 IMAGE_VERSION=local
@@ -583,7 +634,9 @@ if [ "$DOWNLOAD" = 1 ]; then
     || die "could not download the images $IMAGE_ADDRESS/projectztr-core and $IMAGE_ADDRESS/projectztr-web, version $IMAGE_VERSION. Nothing was started or stopped. Check the internet connection and run this again, or build them on this machine: ./install.sh --build"
 else
   step "build the core and web images"
-  [ "$BUILD" = 1 ] || info "no image address yet (ZTR_IMAGE_ADDRESS is empty): building the images on this machine"
+  [ "$BUILD" = 1 ] || [ -n "$IMAGE_ADDRESS" ] || info "no image address yet (ZTR_IMAGE_ADDRESS is empty): building the images on this machine"
+  info "$BUILD_TAKES"
+  [ -z "$TOOLS_FROM" ] || fetch_tools
   (export ZTR_VERSION="$IMAGE_VERSION"; run_compose build core web)
 fi
 CURRENT_VERSION=""
@@ -677,14 +730,16 @@ fi
 
 # --- the last screen --------------------------------------------------------------------------------
 if [ "$BEHIND_PROXY" = 1 ]; then
-  PROXY_PORT="$(addr_current ZTR_PROXY_PORT "$ENV_FILE")"
+  PROXY_PORT="${PROXY_PORT:-$(addr_current ZTR_PROXY_PORT "$ENV_FILE")}"
   echo "Behind-proxy mode: pass $PUBLIC_URL on to ZTR (Caddy: deploy/edge-caddy.snippet)."
   echo "  A proxy on this computer: http://127.0.0.1:${PROXY_PORT:-8088} (only this computer can reach it)."
   echo "  A proxy in Docker: attach the external network ${PROJECT}_app and proxy to ztr-caddy:8088."
 fi
 if [ "$DRY_RUN" = 1 ]; then
   STATUS=dry-run
-  if [ "$PROBLEMS" = 0 ]; then NEXT="Nothing was changed. Run it again without --dry-run to install."
+  if [ "$PROBLEMS" = 0 ]; then
+    NEXT="Nothing was changed. Run it again without --dry-run to install."
+    [ "$DOWNLOAD" = 1 ] || NEXT="$NEXT $BUILD_TAKES"
   else NEXT="Nothing was changed. The lines that start with 'would stop' say what to fix first."; fi
   echo "dry-run: nothing was changed."
   exit 0
@@ -705,7 +760,8 @@ fi
 if [ "$STATUS" = ready ]; then
   NEXT="Open setupUrl in a browser and choose your password (the link works once). Then give your AI assistant the address in mcpUrl."
   echo "ZTR is ready."
-  echo "1. Open this link and choose your password (works once):   $SETUP_URL"
+  if [ "$JSON" = 1 ]; then echo "1. Open the link in setupUrl and choose your password (works once)." # stderr is often kept in a log
+  else echo "1. Open this link and choose your password (works once):   $SETUP_URL"; fi
   echo "2. Give your AI assistant this address:                    $PUBLIC_URL/mcp"
   echo "   Steps for each assistant: $PUBLIC_URL/connect   or: ./ztr connect"
   echo '3. Then say: "Connect to my ZTR and help me get my first customers. I have never done sales."'
@@ -717,7 +773,9 @@ else
   if [ "$AGENT" = 1 ]; then
     NEXT="The owner exists and can sign in at $PUBLIC_URL/sign-in. The operator key is in $KEY_FILE."
     echo "Operator key: $KEY_FILE"
-    echo "Check it: ZTR_URL=$PUBLIC_URL ZTR_API_KEY=\"\$(cat $KEY_FILE)\" ztr status"
+    echo "Check it: ZTR_API_KEY=\"\$(cat $KEY_FILE)\" ./ztr tools list"
   fi
 fi
+# Only Caddy itself was asked whether ZTR answers, not the web server in front.
+[ "$BEHIND_PROXY" != 1 ] || NEXT="First make sure that your own web server passes $PUBLIC_URL on to http://127.0.0.1:${PROXY_PORT:-8088} (or, in Docker, to ztr-caddy:8088): ZTR did not check that. $NEXT"
 exit 0

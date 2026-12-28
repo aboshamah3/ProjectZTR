@@ -12,7 +12,12 @@ the person's own AI assistant over MCP. It runs in Docker on the person's own se
 Run the commands on the computer where ZTR will live. It must stay on: a temporary sandbox does not count. If you
 cannot run commands there, give the person the one command from [README.md](README.md) and wait.
 
-If this folder has a `deploy/.env`, ZTR was installed or started here before: run `./ztr status` first. Never print that file.
+If this folder has a `deploy/.env`, ZTR was installed or started here before. Never print that file. Run `./ztr status` first:
+
+- **It runs:** do not install it again. Run `./ztr setup-link`. When it gives a link, nobody has chosen a password yet: go on
+  with step 3. When it says that ZTR has an owner, go on with step 4.
+- **It does not run:** go to step 2 and leave `--address <address>` out of both commands. ZTR then keeps its address and data. If
+  the installer asks for an address, no address was saved: answer the question below.
 
 Ask one question: **"Do you have a web address for this, a server, or only this computer?"** The answer gives `<address>`:
 
@@ -29,20 +34,17 @@ The hosting company's panel shows the same address. Ports 80 and 443 there must 
 
 ## 2. Check, then install
 
-**There is no release yet.** The clone command with `--branch` below fails, and there are no images or tools to download.
-Tell the person that this is an early copy, which has to be built here: 4 GB of memory, 5 GB of free disk space. If they
-want that, use these commands instead of the ones below; everything else in this file stays the same:
+You need Docker with Compose v2, `git` and `curl`. If Docker is missing, ask before you install it, and follow the
+[official steps](https://docs.docker.com/engine/install/).
+
+ZTR is built on this computer: it needs 4 GB of memory and 7 GB of free disk space. ZTR must be a git clone. If it is not
+on this computer yet:
 
 ```sh
 git clone https://github.com/aboshamah3/ProjectZTR ztr && cd ztr
-git clone https://github.com/aboshamah3/projectztr-modules tools
-ZTR_TOOLS=bundled ./install.sh --build --dry-run --yes --address <address>
-ZTR_TOOLS=bundled ./install.sh --build --yes --json --address <address>
 ```
 
-You need Docker with Compose v2, `git` and `curl`. If Docker is missing, ask before you install it, and follow the
-[official steps](https://docs.docker.com/engine/install/). ZTR must be a git clone, or it cannot be updated later; if it
-is not on this computer yet: `git clone --depth 1 --branch v0.1.0 <address of this repository> ztr && cd ztr`. Then:
+Then:
 
 ```sh
 ./install.sh --dry-run --yes --address <address>        # prints every step, changes nothing
@@ -55,11 +57,13 @@ A line `would stop: …` in the dry run names a problem and what to do about it.
   commands; ZTR then listens on `127.0.0.1:8088`. That web server must pass the address on to it (example:
   `deploy/edge-caddy.snippet`). Change its settings only when the person agrees.
 - **DNS has no address yet.** The person adds the record. Wait a few minutes and check again.
-- **Too little memory or disk space.** 2 GB of memory is enough when the images are downloaded, 4 GB when they are built here.
+- **Too little memory or disk space.** ZTR is built here, and that needs 4 GB of memory and 7 GB of free disk space. With 2 GB it
+  cannot work, however long you wait. Tell the person: they need a larger server, or more memory for this one from their
+  hosting company.
 
-The dry run says whether ZTR is downloaded or built. A build can take a quarter of an hour or longer: give the command
-enough time. Nothing is sent to anyone. Running the installer again is safe: it goes on where it stopped and keeps the
-data and the passwords it made.
+The dry run says whether ZTR is downloaded or built. **A build can take a quarter of an hour or longer: run the second
+command in the background, or with a time limit of at least 60 minutes.** Nothing is sent to anyone. Running the
+installer again is safe: it goes on where it stopped and keeps the data and the passwords it made.
 
 | Exit code | `status` | What to do |
 |---|---|---|
@@ -79,6 +83,7 @@ The object also holds `url`, `mcpUrl`, `setupUrl` and `next` (what to do now, in
 Give them `setupUrl` and say: "Open this link and choose your password. It works once, for 24 hours." You never see the
 password, and never ask for it. Whoever has the link can become the owner, so give it to nobody else and write it
 nowhere. Lost or too old: `./ztr setup-link` makes a new one. Wait until they say it is done.
+A link from `./ztr setup-link` or `./ztr reset-password` (a forgotten password) is for the person: never open it yourself.
 
 ## 4. Connect an assistant
 
@@ -125,9 +130,7 @@ Each line is explained in [docs/assistant-guide.md](docs/assistant-guide.md#what
 
 - `./ztr` lists the commands for this installation, `./ztr status` says whether it runs. Updates, backups and removing
   it: [docs/getting-started.md](docs/getting-started.md).
-- Tools (modules) come from a second repository, `projectztr-modules`. ZTR downloads a module when it is asked for and
-  checks it against a list: the one in its own release, or a newer signed one. You may install a module. Updating one
-  asks the person first: the call answers with an approval; show them what it says, and call `approve` only with their
-  answer. A build with all modules inside works without internet
-  ([how](docs/install.md#tools-inside-or-downloaded)).
+- Tools (modules) come from a second repository, `projectztr-modules`. You may install a module. Updating one asks the
+  person first: the call answers with an approval; show them what it says, and call `approve` only with their answer.
+- All modules are inside this ZTR already: installing one downloads nothing.
 - To work on the code instead, start at [docs/architecture.md](docs/architecture.md).

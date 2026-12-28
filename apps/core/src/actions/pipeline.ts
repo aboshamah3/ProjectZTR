@@ -438,10 +438,12 @@ export function pipelineActions(): ActionDef<any, any>[] {
         limit ${input.limit + 1}
       `);
       const page = res.rows.slice(0, input.limit);
-      const deals: z.output<typeof DealListItem>[] = [];
-      for (const r of page) {
-        deals.push({ ...(await loadDeal(ctx.tx, r.id)), personName: r.person_name, organizationName: r.organization_name });
-      }
+      const rows = page.length > 0 ? await ctx.tx.select(cols).from(schema.deal).where(inArray(schema.deal.id, page.map((r) => r.id))) : [];
+      const byId = new Map(rows.map((d) => [d.id, d]));
+      const deals = page.flatMap((r): z.output<typeof DealListItem>[] => {
+        const deal = byId.get(r.id);
+        return deal ? [{ ...deal, personName: r.person_name, organizationName: r.organization_name }] : [];
+      });
       const last = page.at(-1);
       return { deals, nextCursor: res.rows.length > input.limit && last ? encodeCursor(last.ts, last.id) : null };
     },

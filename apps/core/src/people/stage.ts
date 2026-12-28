@@ -8,9 +8,8 @@ export const MAX_STAGE_IDS = 500;
 /** Dispatch states in which the message left (or was handed to an external sequencer). */
 const SENT_DISPATCH = sql`('accepted', 'delivered', 'bounced', 'delegated')`;
 
-/** A tool event names its person in `payload.personId`; a core event may use the entity columns. */
-const eventFor = (alias: string) =>
-  sql.raw(`(${alias}.payload->>'personId' = p.id::text or (${alias}.entity_type = 'person' and ${alias}.entity_id = p.id::text))`);
+/** The person an event is about, as every writer stores it (`personIdOf`, registry/events.ts); indexed. */
+const eventFor = (alias: string) => sql.raw(`${alias}.person_id = p.id`);
 
 /**
  * The stage of the person row aliased `p` in the enclosing query, as one scalar SQL expression

@@ -53,6 +53,8 @@ export interface RunningWorker {
 
 /** Relay tick period of the in-process loop; the every-minute schedule is the backstop. */
 const RELAY_INTERVAL_MS = 1000;
+/** How often the loop also deletes old published outbox rows. */
+const RELAY_CLEANUP_MS = 60 * 60 * 1000;
 
 /**
  * Worker role: the outbox relay (a 1 s in-process loop plus an every-minute scheduled job) and
@@ -62,9 +64,12 @@ const RELAY_INTERVAL_MS = 1000;
 export async function startWorker(deps: StartWorkerDeps): Promise<RunningWorker> {
   const relayDeps = { db: deps.db, ...(deps.clock ? { clock: deps.clock } : {}) };
   let relaying: Promise<unknown> | null = null;
+  let cleanedAt = -Infinity;
   const tick = () => {
     if (relaying) return relaying;
-    relaying = relayOutbox(relayDeps)
+    const cleanup = performance.now() - cleanedAt >= RELAY_CLEANUP_MS;
+    if (cleanup) cleanedAt = performance.now();
+    relaying = relayOutbox(relayDeps, { cleanup })
       .catch((err: unknown) => console.error(`[outbox] relay tick failed: ${err instanceof Error ? err.message : String(err)}`))
       .finally(() => {
         relaying = null;

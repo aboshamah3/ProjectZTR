@@ -356,7 +356,8 @@ async function ownMailbox(tx: Tx, rows: BoxRow[], senders: SalesState['senders']
 }
 
 export async function loadSalesState(tx: Tx, rt: ToolRuntime, principal: Principal, now: Date): Promise<SalesState> {
-  const canManage = principal.permissions.has('modules:manage');
+  // Over MCP `setup` and `manage_tools` are listed for an operator only: nobody else is sent to them.
+  const canManage = principal.permissions.has('modules:manage') && (principal.via !== 'mcp' || principal.operator);
   const seesLimits = principal.permissions.has('policy:manage');
 
   const limits = seesLimits ? await loadLimits(tx) : null;

@@ -59,7 +59,7 @@ export function DealsList({
             <div className="flex min-w-0 flex-col">
               <button
                 type="button"
-                className="line-clamp-2 text-start font-medium text-mono wrap-anywhere hover:text-primary-accent focus-visible:outline-none focus-visible:underline sm:line-clamp-1"
+                className="line-clamp-2 text-start font-medium text-mono wrap-anywhere hover:text-primary-accent focus-visible:outline-none focus-visible:underline md:line-clamp-1"
                 dir="auto"
                 onClick={() => live.current.onDetails(d)}
                 aria-haspopup="dialog"
@@ -71,7 +71,7 @@ export function DealsList({
                   {title}
                 </span>
               ) : null}
-              <span className="truncate text-xs text-muted-foreground md:hidden" dir="auto">
+              <span className="truncate text-xs text-muted-foreground lg:hidden" dir="auto">
                 <ContactName deal={d} />
               </span>
               {/* Phones: the value under the name (its column is hidden). */}
@@ -86,7 +86,7 @@ export function DealsList({
         },
         // The one auto-width column: the grid's fixed layout gives every other header its `size`
         // (default 150) and this one takes the rest, so the title is not cut while Stage has room.
-        meta: { headerClassName: 'w-auto!', cellClassName: 'min-w-0 sm:min-w-44 max-w-72' },
+        meta: { headerClassName: 'w-auto!', cellClassName: 'min-w-0 sm:min-w-44 max-w-72 max-sm:pe-1' },
       },
       {
         id: 'contact',
@@ -96,7 +96,8 @@ export function DealsList({
             <ContactName deal={row.original} />
           </span>
         ),
-        meta: { headerClassName: 'hidden md:table-cell', cellClassName: 'hidden md:table-cell max-w-56' },
+        // Below lg the contact stands under the deal's name: with a column of its own there, no name fitted.
+        meta: { headerClassName: 'hidden lg:table-cell', cellClassName: 'hidden lg:table-cell max-w-56' },
       },
       {
         id: 'stage',
@@ -106,8 +107,9 @@ export function DealsList({
           const { stages: all, writes: w } = live.current;
           return <StageMenu stages={all} stageId={d.stageId} canEdit={w.canEdit} dealName={dealHeading(d)} onChange={(to) => w.move(d, to)} />;
         },
-        // Wide enough for the longest default stage ("Meeting booked") and its chevron on one line.
-        meta: { cellClassName: 'w-44 whitespace-nowrap' },
+        // Wide enough for the longest default stage ("Meeting booked") and its chevron on one line; no
+        // wider than that on a phone, where the deal's name needs the room.
+        meta: { headerClassName: 'max-sm:w-38! max-sm:px-2', cellClassName: 'w-44 whitespace-nowrap max-sm:px-2' },
         size: 176,
       },
       {
@@ -118,7 +120,7 @@ export function DealsList({
             {dealValue(row.original)}
           </span>
         ),
-        meta: { headerClassName: 'hidden text-end sm:table-cell', cellClassName: 'hidden w-36 text-end sm:table-cell' },
+        meta: { headerClassName: 'hidden text-end sm:table-cell max-lg:w-32!', cellClassName: 'hidden w-36 text-end sm:table-cell' },
       },
       {
         id: 'time',
@@ -126,7 +128,7 @@ export function DealsList({
         cell: ({ row }) => (
           <span className="whitespace-nowrap text-secondary-foreground">{timeInStage(row.original.updatedAt, live.current.now).long}</span>
         ),
-        meta: { headerClassName: 'hidden sm:table-cell', cellClassName: 'hidden sm:table-cell w-32' },
+        meta: { headerClassName: 'hidden sm:table-cell max-lg:w-28!', cellClassName: 'hidden sm:table-cell w-32' },
       },
       {
         id: 'actions',
@@ -150,16 +152,19 @@ export function DealsList({
     getCoreRowModel: getCoreRowModel(),
   });
 
+  if (pages.isError && deals.length === 0) {
+    return (
+      <div className="flex items-center gap-3 text-sm" role="alert" data-testid="deals-list">
+        <span className="text-destructive">Couldn&apos;t load the deals.</span>
+        <Button variant="outline" size="sm" onClick={() => void pages.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3" data-testid="deals-list">
-      {pages.isError && deals.length === 0 ? (
-        <div className="flex items-center gap-3 text-sm" role="alert">
-          <span className="text-destructive">Couldn&apos;t load the deals.</span>
-          <Button variant="outline" size="sm" onClick={() => void pages.refetch()}>
-            Try again
-          </Button>
-        </div>
-      ) : null}
       <DataGrid
         table={table}
         recordCount={total !== undefined ? Math.max(0, total - writes.deleted.size) : deals.length}
