@@ -27,7 +27,8 @@ The build option `ZTR_TOOLS` (`deploy/.env`, or `--build-arg`) decides what the 
   installed and compares it with the SHA-256 in the list.
 
 Empty means `bundled` while `ZTR_TOOLS_ADDRESS` in `deploy/.env.template` is empty, and `download` after
-that. In both kinds the index is part of the image, so core trusts it without a signature.
+that. `./install.sh` chooses `bundled` by itself while there is no `pinned/`, whatever that address is. In both kinds
+the index is part of the image, so core trusts it without a signature.
 `ZTR_VOYCIV_UPSTREAM_HOST` works only with `bundled`; together with `download` the build stops.
 
 Seen from the running server there are four kinds, and only the first looks for newer lists:

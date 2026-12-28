@@ -131,20 +131,23 @@ them, with the address, version and checksum of each. There are two kinds of ima
   Put `ZTR_TOOLS=bundled` in `deploy/.env` as well, so that later builds do the same.
 
 With `ZTR_TOOLS` empty, the installer puts the tools inside when your copy has no list of them (`registry/pinned/`). A
-release has one: a build then leaves the tools out once `ZTR_TOOLS_ADDRESS` in `deploy/.env.template` is set. A build with another VoyCiv address (`ZTR_VOYCIV_UPSTREAM_HOST`) works only with the
-tools inside: together with `ZTR_TOOLS=download`, or once `ZTR_TOOLS_ADDRESS` is set, it stops until you set
-`ZTR_TOOLS=bundled`. Nobody needs that setting to use VoyCiv. How the list is made is in
+release has that list, and a build of it leaves the tools out. How the list is made is in
 [registry/README.md](../registry/README.md).
+
+A build with another address for VoyCiv (`ZTR_VOYCIV_UPSTREAM_HOST`) works only with the tools inside. Where they would be
+left out, it stops until you set `ZTR_TOOLS=bundled`. Nobody needs that setting to use VoyCiv.
 
 ### Whom ZTR trusts for tools
 
 The list inside the image is trusted as it is, without a key or a signature, in production too. `tools_list` then says
-`registryTrusted: true`. A newer list that ZTR found by itself is used only when one of the two keys that ZTR carries
-signed it; you set nothing for that. A list at any other address (`ZTR_REGISTRY_URL`) is used only when its signature
+`registryTrusted: true`. A newer list that ZTR found by itself is used only when it is signed with one of the two keys of
+ProjectZTR; you set nothing for that. A list at any other address (`ZTR_REGISTRY_URL`) is used only when its signature
 (`index.json.sig`) fits a key in `ZTR_REGISTRY_PUBKEYS` (public keys, separated by commas, in `deploy/.env`). A wrong
 signature is always refused, also on the list in the image while keys are set. A list that is not trusted can be looked
 at; every install from it is refused with `forbidden`, and `registryUntrustedReason` says why. With a list of your own,
 ZTR does not look for a newer one.
+
+The two keys come with the first release of the modules. Until then ZTR uses only the list it was built with, or your own.
 
 Signing the list of your own build is optional: pass the key as the build secret `ZTR_REGISTRY_SIGNING_KEY`. It is never
 stored in an image. More in [security.md](security.md#tools).

@@ -4,7 +4,7 @@
 // principals are built from it (`role`, `operator`). This hook makes the server the only
 // author of those fields: the caller's own membership decides them, never the request.
 import { and, eq } from 'drizzle-orm';
-import { APIError, createAuthMiddleware, getSessionFromCtx } from 'better-auth/api';
+import { APIError, createAuthMiddleware, getSessionFromCtx, type AuthMiddleware } from 'better-auth/api';
 import { schema, type Db } from '@ztr/db';
 import type { RoleName } from './roles.js';
 import { guardSignUp } from './signup-guard.js';
@@ -81,8 +81,10 @@ export function apiKeyMetadataFor(
 
 type HookCtx = Parameters<Parameters<typeof createAuthMiddleware>[0]>[0];
 
-/** Better Auth `hooks.before`: closed registration (`signup-guard.ts`), then key metadata. */
-export function apiKeyGuard(db: Db) {
+/** Better Auth `hooks.before`: closed registration (`signup-guard.ts`), then key metadata.
+ * The type is written out: the one TypeScript would work out names a file inside a package of Better Auth, and
+ * whether it can name it depends on how the packages were installed (error TS2742). */
+export function apiKeyGuard(db: Db): AuthMiddleware {
   return createAuthMiddleware(async (ctx) => {
     await guardSignUp(db, ctx);
     return apiKeyMetadataStep(db, ctx);

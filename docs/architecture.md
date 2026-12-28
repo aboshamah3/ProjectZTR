@@ -54,9 +54,9 @@ day, under the same switch as the look for a new ZTR. It believes only a list si
 An assistant may install a module; an update asked for over MCP waits for a person's yes. An image with every package
 inside, and a server with its own `ZTR_REGISTRY_URL`, keep their list.
 
-An image can also be built with every package inside, for use without internet (`ZTR_TOOLS=bundled`). As long as the
-tools have no published release (`ZTR_TOOLS_ADDRESS` in `deploy/.env.template` is empty), every build does that. How to
-choose: [install.md](install.md#tools-inside-or-downloaded); how a release is made: [registry/README.md](../registry/README.md);
+An image can also be built with every package inside, for use without internet (`ZTR_TOOLS=bundled`). `./install.sh`
+does that by itself while the code has no list of released tools (no folder `registry/pinned/`). How to choose:
+[install.md](install.md#tools-inside-or-downloaded); how a release is made: [registry/README.md](../registry/README.md);
 what is checked: [security.md](security.md#tools).
 
 ## Updates of ZTR: two folders between core and the host

@@ -5,7 +5,7 @@ name: Set up
 description: Puts the tools beside the program and installs the packages
 inputs:
   frozen-lockfile:
-    description: '"false" when the tools may need a package that pnpm-lock.yaml does not have yet; never for a release'
+    description: '"false" when the tools may need a package that pnpm-lock.yaml does not have yet: only then are versions chosen that are not in it. Never for a release'
     default: 'true'
 runs:
   using: composite
@@ -39,7 +39,18 @@ runs:
     - name: Install the packages
       shell: bash
       env:
-        LOCKFILE: ${{ inputs.frozen-lockfile == 'true' && '--frozen-lockfile' || '--no-frozen-lockfile' }}
+        FROZEN: ${{ inputs.frozen-lockfile }}
       run: |
         corepack enable
-        pnpm install "$LOCKFILE"
+        if [ "$FROZEN" != false ]; then
+          pnpm install --frozen-lockfile
+          exit
+        fi
+        # pnpm-lock.yaml comes first here too. With --no-frozen-lockfile alone pnpm works out all versions again, even
+        # when no package is new, because the file also has a folder that is not in this repository. The result can
+        # differ from one run to the next.
+        log="$(mktemp)"
+        if pnpm install --frozen-lockfile 2>&1 | tee "$log"; then exit; fi
+        grep -q ERR_PNPM_OUTDATED_LOCKFILE "$log" || exit 1
+        echo "::notice::pnpm-lock.yaml does not have every package of the tools yet, so pnpm chooses versions for this run."
+        pnpm install --no-frozen-lockfile

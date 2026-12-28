@@ -16,10 +16,11 @@ The first public version.
   computer.
 - **Your own mailbox or a sending service.** ZTR suggests VoyCiv first; Instantly, Smartlead and
   lemlist can be connected too.
-- **Tools when you need them.** There are 28, such as data sources, email, booking and payments. ZTR downloads a tool
-  when you ask for it and checks it against the list in this version.
-- **One command to install.** `./install.sh` asks where ZTR should live and does the rest. It needs 2 GB of memory and
-  3 GB of free disk space, or 4 GB and 7 GB when it builds ZTR on your machine.
+- **Tools when you need them.** There are 28, such as data sources, email, booking and payments. ZTR checks each
+  one against the list in this version before it installs it.
+- **One command to install.** `./install.sh` asks where ZTR should live and does the rest. To build ZTR
+  on your machine it needs 4 GB of memory and 7 GB of free disk space. Where it can download a finished version, 2 GB
+  and 3 GB are enough.
 - **Updates with one click.** Settings tells you about a new version. Before it installs one it makes a backup, and
   when something fails it goes back to the old version.
 

@@ -14,14 +14,8 @@ real passwords, keys and data of other people. A problem in one tool belongs her
 
 ## Which versions get fixes
 
-The newest code. A fix goes into the code here: get the newest code of both repositories and build ZTR again
-([how](docs/updates.md#getting-newer-code)). For numbered versions:
-
-The newest one. A fix comes as a new version, and Settings offers it to every installation that looks for updates
-([docs/updates.md](docs/updates.md)). A fix in a module (a tool you can add) does not need a new version of ZTR: it comes in
-a signed list of modules, and the owner or an admin installs it with a click
-([docs/updates.md](docs/updates.md#updates-of-tools)). A server built with all modules inside, or with its own list,
-gets such a fix with the next version of that build or list.
+Only the newest code. A fix goes into the code here or into the code of the modules (the tools you can add). To get it,
+fetch the newest code of both and build ZTR again: [one line does it](docs/updates.md#getting-newer-code).
 
 ## What ZTR protects, and what it does not
 
