@@ -1,0 +1,19 @@
+{
+  "singleQuote": true,
+  "plugins": ["prettier-plugin-tailwindcss", "@ianvs/prettier-plugin-sort-imports"],
+  "importOrderCaseSensitive": false,
+  "importOrder": [
+    "<BUILTIN_MODULES>",
+    "^react$|^react/",
+    "^next$|^next/",
+    "<THIRD_PARTY_MODULES>",
+    "^@/config/",
+    "^@/lib/",
+    "^@/hooks/",
+    "^@/providers/",
+    "^@/components/ui/",
+    "^@/components/",
+    "^@/app/",
+    "^[./]"
+  ]
+}

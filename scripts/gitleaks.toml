@@ -1,0 +1,17 @@
+# Secret scan of the working tree without the files git ignores (build output, local secrets, vendor reference).
+#   gitleaks dir . -c scripts/gitleaks.toml --redact
+# Test fixtures are not allow-listed on purpose: they stay listed until a person has looked at them.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "git-ignored build output, dependencies and local files"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)dist/''',
+  '''(^|/)\.next/''',
+  '''(^|/)\.turbo/''',
+  '''^\.epa/''',
+  '''^vendor/''',
+  '''^(deploy/)?\.env$''',
+]

@@ -1,0 +1,4 @@
+# Written by `pnpm tools:build`. The fixed list of a release is pinned/, which is tracked.
+/index.json
+/index.json.sig
+/packages/

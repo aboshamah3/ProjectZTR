@@ -1,0 +1,30 @@
+/**
+ * The dashboard's charts (ApexCharts), in the app's own colours, light and dark.
+ *
+ * ApexCharts adds its styles to the page while it runs, outside every layer, so they win over ours.
+ * Hence `!important` on whatever it sets too.
+ */
+@layer components {
+  /* The two names above the plot, one under the other. */
+  .apexcharts-legend {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .apexcharts-legend-series {
+    gap: 0.25rem;
+  }
+
+  .apexcharts-legend-text {
+    line-height: calc(1.25 / 0.875);
+  }
+
+  /* The box with the exact numbers; its content is in trend-charts.tsx. */
+  .apexcharts-tooltip {
+    color: var(--secondary-foreground);
+    background: var(--background) !important;
+    border: 1px solid var(--border) !important;
+    border-radius: calc(var(--radius) + 2px) !important;
+    box-shadow: none !important;
+  }
+}

@@ -1,0 +1,13 @@
+node_modules
+dist
+.turbo
+.env
+data/
+playwright-report/
+.next/
+test-results/
+*.tsbuildinfo
+registry/packages/*.tgz
+registry/live.json
+# The tools are a repository of their own, projectztr-modules. To work on both, put it here.
+/tools/

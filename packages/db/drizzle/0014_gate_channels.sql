@@ -1,0 +1,4 @@
+ALTER TABLE "contact_point" ADD CONSTRAINT "contact_point_kind_ck" CHECK ("contact_point"."kind" in ('email', 'phone', 'platform_id'));--> statement-breakpoint
+ALTER TABLE "contact_point" ADD CONSTRAINT "contact_point_platform_ck" CHECK (("contact_point"."kind" = 'platform_id') = ("contact_point"."platform" is not null));--> statement-breakpoint
+ALTER TABLE "permission_event" ADD CONSTRAINT "permission_event_channel_ck" CHECK ("permission_event"."channel" in ('email', 'whatsapp', 'telegram', 'voice', 'linkedin'));--> statement-breakpoint
+ALTER TABLE "suppression" ADD CONSTRAINT "suppression_channel_ck" CHECK ("suppression"."channel" in ('email', 'whatsapp', 'telegram', 'voice', 'linkedin'));

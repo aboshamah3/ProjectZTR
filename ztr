@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The commands of this ZTR installation. Run them in this folder:
+#
+#   ./ztr setup                 the guided setup: your password, three questions, connecting your assistant
+#   ./ztr connect [assistant]   how to connect an AI assistant (prints the steps, changes nothing)
+#   ./ztr next                  what to do next
+#   ./ztr status                is it running, which version, which address
+#   ./ztr setup-link            a new link for choosing the first password (the old one stops working)
+#
+#   ./ztr upgrade               installs the newest release; makes a backup first (deploy/upgrade.sh)
+#   ./ztr backup                makes a backup in deploy/backups (deploy/backup.sh)
+#   ./ztr restore [file]        puts a backup back; without a file it lists them (deploy/restore.sh)
+#   ./ztr address set <address> changes the address of this ZTR (deploy/address.sh)
+#   ./ztr uninstall             removes ZTR; asks first (deploy/uninstall.sh)
+#
+#   ./ztr tools list | tools install <id> | tools upgrade --all
+#                               tools, with an API key that may: ZTR_API_KEY=<key> ./ztr tools list
+#                               Without one, use Settings, Tools & integrations, or ask your assistant.
+#   ./ztr token ... | limits ...
+#                               for the owner: API keys and spending limits (./ztr help all)
+#
+# Each command takes the options of the script named beside it; --help shows them.
+# Exit codes: those of that script or command; 1 when ZTR is not installed or not running, 2 for a command
+# this script does not know. ZTR_DEPLOY_DIR (default: ./deploy) is where .env is.
+# Keep it working with bash 3.2.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DEPLOY_DIR="${ZTR_DEPLOY_DIR:-$ROOT/deploy}"
+say() { echo "ztr: $*" >&2; }
+usage() { sed -n '2,/^set /{/^set /!p;}' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; }
+
+in_container() { # ARGS...: the ztr command in the core container
+  # shellcheck source=deploy/address.sh
+  . "$ROOT/deploy/address.sh" # env_get
+  # shellcheck source=deploy/lib/stack.sh
+  . "$ROOT/deploy/lib/stack.sh"
+  stack_open || { say "ZTR is not installed here ($ENV_FILE is missing). Run ./install.sh"; exit 1; }
+  docker version >/dev/null 2>&1 || { say "Docker does not answer. Start it, or run this as a user who may use Docker."; exit 1; }
+  [ -n "$(compose ps -q core 2>/dev/null || true)" ] || { say "ZTR is not running. Start it with ./install.sh"; exit 1; }
+  stack_cli "$@"
+}
+
+command="${1:-}"
+[ $# = 0 ] || shift
+case "$command" in
+  upgrade|backup|restore|uninstall) exec bash "$ROOT/deploy/$command.sh" "$@" ;;
+  address) exec bash "$ROOT/deploy/address.sh" "$@" ;;
+  status) in_container status --plain "$@" ;;
+  setup|setup-link|connect|next|tools|token|limits) in_container "$command" "$@" ;;
+  help|-h|--help) if [ "${1:-}" = all ]; then in_container --help; else usage; fi ;;
+  '') usage >&2; exit 2 ;;
+  *) say "there is no command \"$command\". These exist:"; usage >&2; exit 2 ;;
+esac

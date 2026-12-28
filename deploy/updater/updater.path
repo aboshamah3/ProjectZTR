@@ -1,0 +1,10 @@
+# Filled in and installed by deploy/updater.sh --install as @NAME@.path.
+[Unit]
+Description=Waits for an update of ZTR (@PROJECT@) that its owner asked for in Settings
+
+[Path]
+PathExists=@ROOT@/deploy/update/request/request.json
+Unit=@NAME@.service
+
+[Install]
+WantedBy=multi-user.target

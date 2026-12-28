@@ -1,0 +1,1 @@
+ALTER TABLE "dispatch" ADD COLUMN "sequencer_module_id" text;

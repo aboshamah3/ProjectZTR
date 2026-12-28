@@ -1,0 +1,2 @@
+ALTER TABLE "usage_ledger" ADD COLUMN "provider_run_id" text;--> statement-breakpoint
+CREATE INDEX "usage_ledger_provider_run_idx" ON "usage_ledger" USING btree ("workspace_id","module_id","provider","provider_run_id") WHERE "usage_ledger"."provider_run_id" is not null;

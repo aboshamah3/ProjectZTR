@@ -1,0 +1,40 @@
+{
+  "name": "@ztr/sdk",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./connect": {
+      "types": "./dist/connect.d.ts",
+      "default": "./dist/connect.js"
+    },
+    "./providers/apify": {
+      "types": "./dist/providers/apify.d.ts",
+      "default": "./dist/providers/apify.js"
+    },
+    "./providers/sidecar": {
+      "types": "./dist/providers/sidecar.d.ts",
+      "default": "./dist/providers/sidecar.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "gen:schema": "tsc -p tsconfig.json && node dist/gen-schema.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "apify-client": "2.26.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@ztr/db": "workspace:*"
+  }
+}

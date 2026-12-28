@@ -1,0 +1,40 @@
+# Behind-proxy mode: an existing reverse proxy (the "edge", e.g. another Caddy) terminates TLS for
+# the public name and forwards to this stack's Caddy. Selected by `./install.sh --behind-proxy`,
+# which persists the selection as COMPOSE_FILE in deploy/.env, so from deploy/ a plain
+#   docker compose up -d
+# keeps the mode. From elsewhere pass both files:
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.behind-proxy.yml ...
+#
+# Differences from deploy/docker-compose.yml:
+#   - Caddy listens on :8088 (ZTR_SITE_ADDRESS=http://:8088) and publishes it only on 127.0.0.1 of this
+#     host, for a proxy that runs on the host itself. ZTR_PROXY_PORT in deploy/.env chooses another port
+#     on the host. A proxy in Docker uses the network below instead.
+#   - Caddy has the network alias `ztr-caddy` on the `app` network.
+#   - `app` is not internal, so another compose project (the edge) can attach it as the external
+#     network `<project>_app` (default `ztr-stack_app`) and reach `ztr-caddy:8088`.
+#   - Caddy trusts X-Forwarded-* only from private ranges (the edge), via ZTR_TRUSTED_PROXIES, so
+#     `X-Forwarded-Proto: https` from the edge reaches core and web.
+#   - Core gets the same ZTR_TRUSTED_PROXIES and skips those hops in X-Forwarded-For, so its per-IP
+#     rate limits key on the real client, not on the edge's private address. To also skip the
+#     edge's own upstream (e.g. Cloudflare), set ZTR_TRUSTED_PROXIES in deploy/.env to
+#     `private_ranges <CIDR> ...`; Caddy and core always get the same value.
+# The public origin is still https://<site address>: ZTR_BASE_URL = ZTR_WEB_ORIGIN (deploy/.env).
+# Edge config: deploy/edge-caddy.snippet.
+services:
+  core:
+    environment:
+      ZTR_TRUSTED_PROXIES: ${ZTR_TRUSTED_PROXIES:-private_ranges}
+  caddy:
+    ports: !override
+      - "127.0.0.1:${ZTR_PROXY_PORT:-8088}:8088"
+    environment:
+      ZTR_TRUSTED_PROXIES: ${ZTR_TRUSTED_PROXIES:-private_ranges}
+    networks:
+      app:
+        aliases:
+          - ztr-caddy
+      egress: {}
+
+networks:
+  app:
+    internal: false

@@ -1,0 +1,4 @@
+{
+  "$comment": "Planned tools without a published package yet. All tools are published, so this list is empty. registry/build.mjs merges any entries into index.json as status planned.",
+  "tools": []
+}

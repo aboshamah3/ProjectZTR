@@ -1,0 +1,45 @@
+# Runs on every pull request, on main, and before a release (release.yml calls it). It needs no secret.
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/secret-scan.sh
+
+  build:
+    name: Build, types and licences
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: pnpm exec turbo run build --concurrency=2
+      - name: Pack the tools
+        run: node registry/build.mjs
+      - run: pnpm exec turbo run typecheck --concurrency=2
+      - run: pnpm --filter @ztr/web run lint
+      - name: Licences of every package, and NOTICE lists them
+        run: |
+          pnpm licences:check
+          git diff --exit-code NOTICE || { echo "::error::NOTICE is out of date. Run pnpm licences:check and commit it."; exit 1; }

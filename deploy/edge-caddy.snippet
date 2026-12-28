@@ -1,0 +1,13 @@
+# For a Caddy in Docker on the network <project>_app. A Caddy on the host itself uses 127.0.0.1:8088 in
+# place of ztr-caddy:8088. `common` is a snippet of the proxy's own; leave the line out without one.
+ztr.example.com {
+	import common
+	reverse_proxy ztr-caddy:8088 {
+		header_up X-Forwarded-Proto https
+		flush_interval -1
+	}
+}
+www.ztr.example.com {
+	import common
+	redir https://ztr.example.com{uri} permanent
+}

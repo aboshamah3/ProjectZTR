@@ -1,0 +1,116 @@
+# A version tag (v1.2.3) makes a release: the checks, the two images for Intel/AMD and ARM, and then a draft
+# release with the notes from CHANGELOG.md. A person publishes the draft. Until then no installation hears of
+# the version, so nobody is told about one whose images are missing.
+#
+# Images go to ghcr.io under the account that owns this repository. The only key used is the one GitHub
+# gives to every run. How to make a release: CONTRIBUTING.md.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  ready:
+    name: Is everything ready?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag, version, notes, addresses and the list of tools
+        run: node scripts/version.mjs release "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY_OWNER"
+      - name: A published version never changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          published="$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName')"
+          if grep -qxF "$GITHUB_REF_NAME" <<<"$published"; then
+            echo "::error::$GITHUB_REF_NAME is published already. Make a new version."
+            exit 1
+          fi
+
+  checks:
+    needs: ready
+    uses: ./.github/workflows/checks.yml
+
+  images:
+    name: Images (${{ matrix.arch }})
+    needs: checks
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      - name: Build and push, without a name yet
+        run: bash .github/images.sh build "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" ${{ matrix.arch }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digests-${{ matrix.arch }}
+          path: digests
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Name the images and write the draft
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digests-*
+          path: digests
+          merge-multiple: true
+      - name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      - name: One name for both processors
+        run: bash .github/images.sh join "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}" "${GITHUB_REF_NAME#v}"
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/version.mjs notes >notes.md
+          about=(--repo "$GITHUB_REPOSITORY" --draft --title "ProjectZTR ${GITHUB_REF_NAME#v}" --notes-file notes.md)
+          # The draft is there already when this run is a repeat.
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" "${about[@]}"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag "${about[@]}"
+          fi
+          cat >>"$GITHUB_STEP_SUMMARY" <<EOF
+          The images of ${GITHUB_REF_NAME#v} are in the registry, and the release is a draft. Left to do by a person:
+
+          1. The first time only: make the packages \`projectztr-core\` and \`projectztr-web\` public.
+          2. Read the draft under Releases and publish it. From then on every ZTR offers this version.
+          EOF

@@ -1,0 +1,45 @@
+# Used by every job that runs code: the tools, Node, pnpm and the packages.
+# A tools/ folder that is there already is used as it is: the workflows of the tools repository put their own
+# one in first (tools/.github/workflows).
+name: Set up
+description: Puts the tools beside the program and installs the packages
+inputs:
+  frozen-lockfile:
+    description: '"false" when the tools may need a package that pnpm-lock.yaml does not have yet; never for a release'
+    default: 'true'
+runs:
+  using: composite
+  steps:
+    - name: Which tools
+      id: tools
+      shell: bash
+      run: |
+        if [ -d tools ]; then
+          echo "tools/ is there already"
+        elif [ -f registry/pinned/release.json ]; then
+          commit="$(jq -er .commit registry/pinned/release.json)"
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::registry/pinned/release.json names no commit"; exit 1; }
+          printf 'get=true\ncommit=%s\n' "$commit" >>"$GITHUB_OUTPUT"
+        else
+          echo "::notice::No release of the tools is pinned yet, so the newest commit of the tools repository is used."
+          echo "get=true" >>"$GITHUB_OUTPUT"
+        fi
+    - name: Get the tools
+      if: steps.tools.outputs.get == 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: ${{ github.repository_owner }}/projectztr-modules
+        ref: ${{ steps.tools.outputs.commit }}
+        path: tools
+        persist-credentials: false
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+        package-manager-cache: false
+    - name: Install the packages
+      shell: bash
+      env:
+        LOCKFILE: ${{ inputs.frozen-lockfile == 'true' && '--frozen-lockfile' || '--no-frozen-lockfile' }}
+      run: |
+        corepack enable
+        pnpm install "$LOCKFILE"

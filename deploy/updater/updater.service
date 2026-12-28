@@ -1,0 +1,30 @@
+# Filled in and installed by deploy/updater.sh --install as @NAME@.service.
+# @NAME@.path starts it when a request arrives. It also runs once when the machine starts, to notice an
+# update that a power cut stopped.
+[Unit]
+Description=Updates ZTR (@PROJECT@)
+After=docker.service network-online.target
+Wants=network-online.target
+# The script waits 5 seconds after a request it does not carry out, so only a broken setup gets here.
+StartLimitIntervalSec=60
+StartLimitBurst=20
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@ROOT@
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+NoNewPrivileges=yes
+# The only part that runs as root, with a fixed text: only root can take a file away from core's user. It
+# moves the request, whatever it is, unread into a folder that no container sees. A link is moved as a link.
+ExecStartPre=+/bin/sh -c 'cd @ROOT@/deploy/update/private && rm -rf ./request.json && if [ -e ../request/request.json ] || [ -L ../request/request.json ]; then mv -T ../request/request.json ./request.json && chown -h @USER@ ./request.json; fi'
+ExecStart=/bin/bash @ROOT@/deploy/updater.sh --run
+# A stop goes to the script alone. It passes it on to upgrade.sh, which goes back or finishes.
+KillMode=mixed
+TimeoutStopSec=15min
+# Killed (for example out of memory): start again, and notice the update that was cut off.
+Restart=on-abnormal
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

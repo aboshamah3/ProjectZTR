@@ -1,0 +1,185 @@
+{
+  "about": [
+    "Read by registry/notices.mjs when the tools are packed. texts: licences word for word, without the copyright line.",
+    "packages: packages whose npm archive has no licence file (or no licence field in package.json). The licence must be the one in package.json.",
+    "inside: code of others that a package already carries in its own files, where the bundler cannot see it. Checked by hand for exactly this version: when the version changes, look again (its source maps, build settings and comments), then change the version here."
+  ],
+  "texts": {
+    "MIT": [
+      "Permission is hereby granted, free of charge, to any person obtaining a copy",
+      "of this software and associated documentation files (the \"Software\"), to deal",
+      "in the Software without restriction, including without limitation the rights",
+      "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+      "copies of the Software, and to permit persons to whom the Software is",
+      "furnished to do so, subject to the following conditions:",
+      "",
+      "The above copyright notice and this permission notice shall be included in all",
+      "copies or substantial portions of the Software.",
+      "",
+      "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+      "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+      "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+      "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+      "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+      "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+      "SOFTWARE."
+    ],
+    "MIT-0": [
+      "Permission is hereby granted, free of charge, to any person obtaining a copy of",
+      "this software and associated documentation files (the \"Software\"), to deal in",
+      "the Software without restriction, including without limitation the rights to",
+      "use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies",
+      "of the Software, and to permit persons to whom the Software is furnished to do",
+      "so.",
+      "",
+      "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+      "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+      "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+      "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+      "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+      "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+      "SOFTWARE."
+    ],
+    "ISC": [
+      "Permission to use, copy, modify, and/or distribute this software for any",
+      "purpose with or without fee is hereby granted, provided that the above",
+      "copyright notice and this permission notice appear in all copies.",
+      "",
+      "THE SOFTWARE IS PROVIDED \"AS IS\" AND THE AUTHOR DISCLAIMS ALL WARRANTIES",
+      "WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF",
+      "MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR",
+      "ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES",
+      "WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN",
+      "ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF",
+      "OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE."
+    ],
+    "BSD-3-Clause": [
+      "Redistribution and use in source and binary forms, with or without modification, are permitted",
+      "provided that the following conditions are met:",
+      "",
+      "1. Redistributions of source code must retain the above copyright notice, this list of",
+      "conditions and the following disclaimer.",
+      "",
+      "2. Redistributions in binary form must reproduce the above copyright notice, this list of",
+      "conditions and the following disclaimer in the documentation and/or other materials provided",
+      "with the distribution.",
+      "",
+      "3. Neither the name of the copyright holder nor the names of its contributors may be used to",
+      "endorse or promote products derived from this software without specific prior written",
+      "permission.",
+      "",
+      "THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\" AND ANY EXPRESS OR",
+      "IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND",
+      "FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR",
+      "CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR",
+      "CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR",
+      "SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY",
+      "THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR",
+      "OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE",
+      "POSSIBILITY OF SUCH DAMAGE."
+    ],
+    "APAFML": [
+      "This file and the 14 PostScript(R) AFM files it accompanies may be used, copied, and distributed",
+      "for any purpose and without charge, with or without modification, provided that all copyright",
+      "notices are retained; that the AFM files are not distributed without this file; that all",
+      "modifications to this file or any of the AFM files are prominently noted in the modified",
+      "file(s); and that this paragraph is not modified. Adobe Systems has no responsibility or",
+      "obligation to support the use of the AFM files."
+    ]
+  },
+  "packages": {
+    "@activepieces/piece-hunter": {"licence":"MIT","copyright":["Copyright (c) 2020-2024 Activepieces Inc."],"source":"https://github.com/activepieces/activepieces/blob/main/LICENSE"},
+    "@ai-sdk/provider-utils": {"licence":"Apache-2.0","copyright":["Copyright 2023 Vercel, Inc."],"source":"https://github.com/vercel/ai/blob/main/LICENSE"},
+    "agent-base": {"licence":"MIT","copyright":["Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net>"],"source":"README.md in the package (6.0.2)"},
+    "brotli": {"licence":"MIT","copyright":["Copyright (c) Devon Govett"],"source":"readme.md and the author in package.json; https://github.com/foliojs/brotli.js has no licence file"},
+    "degenerator": {"licence":"MIT","copyright":["Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net>"],"source":"README.md in the package (5.0.1)"},
+    "dfa": {"licence":"MIT","copyright":["Copyright (c) Devon Govett"],"source":"README.md and the author in package.json; https://github.com/foliojs/dfa has no licence file"},
+    "drizzle-orm": {"licence":"Apache-2.0","copyright":["Drizzle Team, the author named in its package.json"],"source":"https://github.com/drizzle-team/drizzle-orm/blob/main/LICENSE (names no holder; the author is in package.json)"},
+    "fontkit": {"licence":"MIT","copyright":["Copyright (c) 2014-present Devon Govett"],"source":"https://github.com/foliojs/fontkit/blob/master/LICENSE"},
+    "https-proxy-agent": {"licence":"MIT","copyright":["Copyright (c) 2013 Nathan Rajlich <nathan@tootallnate.net>"],"source":"README.md in the package (5.0.1)"},
+    "png-js": {"licence":"MIT","copyright":["Copyright (c) 2017 Devon Govett"],"source":"LICENSE in the package; its package.json names no licence"},
+    "tr46": {"licence":"MIT","copyright":["Copyright (c) Sebastian Mayr"],"source":"https://github.com/jsdom/tr46/blob/main/LICENSE.md"}
+  },
+  "inside": {
+    "@activepieces/piece-hunter": {
+      "version": "0.2.2",
+      "how": "one minified file; read from the function names and module wrappers that are left in it",
+      "holds": [
+        {"name":"asynckit","licence":"MIT","copyright":["Copyright (c) 2016 Alex Indigo"]},
+        {"name":"call-bind-apply-helpers","licence":"MIT","copyright":["Copyright (c) 2024 Jordan Harband"]},
+        {"name":"combined-stream","licence":"MIT","copyright":["Copyright (c) 2011 Debuggable Limited <felix@debuggable.com>"]},
+        {"name":"delayed-stream","licence":"MIT","copyright":["Copyright (c) 2011 Debuggable Limited <felix@debuggable.com>"]},
+        {"name":"dunder-proto","licence":"MIT","copyright":["Copyright (c) 2024 ECMAScript Shims"]},
+        {"name":"es-define-property","licence":"MIT","copyright":["Copyright (c) 2024 Jordan Harband"]},
+        {"name":"es-errors","licence":"MIT","copyright":["Copyright (c) 2024 Jordan Harband"]},
+        {"name":"es-object-atoms","licence":"MIT","copyright":["Copyright (c) 2024 Jordan Harband"]},
+        {"name":"es-set-tostringtag","licence":"MIT","copyright":["Copyright (c) 2022 ECMAScript Shims"]},
+        {"name":"form-data","licence":"MIT","copyright":["Copyright (c) 2012 Felix Geisendörfer (felix@debuggable.com) and contributors"]},
+        {"name":"function-bind","licence":"MIT","copyright":["Copyright (c) 2013 Raynos."]},
+        {"name":"get-intrinsic","licence":"MIT","copyright":["Copyright (c) 2020 Jordan Harband"]},
+        {"name":"get-proto","licence":"MIT","copyright":["Copyright (c) 2025 Jordan Harband"]},
+        {"name":"gopd","licence":"MIT","copyright":["Copyright (c) 2022 Jordan Harband"]},
+        {"name":"has-symbols","licence":"MIT","copyright":["Copyright (c) 2016 Jordan Harband"]},
+        {"name":"has-tostringtag","licence":"MIT","copyright":["Copyright (c) 2021 Inspect JS"]},
+        {"name":"hasown","licence":"MIT","copyright":["Copyright (c) Jordan Harband and contributors"]},
+        {"name":"ipaddr.js","licence":"MIT","copyright":["Copyright (C) 2011-2017 whitequark <whitequark@whitequark.org>"]},
+        {"name":"llhttp","licence":"MIT","copyright":["Copyright © 2018 Fedor Indutny"]},
+        {"name":"math-intrinsics","licence":"MIT","copyright":["Copyright (c) 2024 ECMAScript Shims"]},
+        {"name":"mime-db","licence":"MIT","copyright":["Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>","Copyright (c) 2015-2022 Douglas Christopher Wilson <doug@somethingdoug.com>"]},
+        {"name":"mime-types","licence":"MIT","copyright":["Copyright (c) 2014 Jonathan Ong <me@jongleberry.com>","Copyright (c) 2015 Douglas Christopher Wilson <doug@somethingdoug.com>"]},
+        {"name":"undici","licence":"MIT","copyright":["Copyright (c) Matteo Collina and Undici contributors"]},
+        {"name":"zod","licence":"MIT","copyright":["Copyright (c) 2025 Colin McDonnell"]}
+      ]
+    },
+    "@ai-sdk/provider-utils": {
+      "version": "5.0.85",
+      "how": "src/ in the package: secure-json-parse.ts and to-json-schema/zod3-to-json-schema/LICENSE",
+      "holds": [
+        {"name":"secure-json-parse","licence":"BSD-3-Clause","copyright":["Copyright (c) Vercel, Inc. (https://vercel.com)","Copyright (c) 2019 The Fastify Team","Copyright (c) 2019, Sideway Inc, and project contributors","All rights reserved. The complete list of contributors can be found at:","https://github.com/hapijs/bourne/graphs/contributors","https://github.com/fastify/secure-json-parse/graphs/contributors","https://github.com/vercel/ai/commits/main/packages/provider-utils/src/secure-parse-json.ts"]},
+        {"name":"zod-to-json-schema","licence":"ISC","copyright":["Copyright (c) 2020, Stefan Terdell","Copyright (c) 2025, Vercel Inc."]}
+      ]
+    },
+    "@marp-team/marp-core": {
+      "version": "4.3.1",
+      "how": "imports in its src/ and themes/ at that version that its rollup.config.mjs does not leave outside",
+      "holds": [
+        {"name":"@csstools/css-tokenizer","licence":"MIT","copyright":["Copyright 2022 Romain Menke, Antonio Laguna <antonio@laguna.es>"]},
+        {"name":"@csstools/postcss-minify","licence":"MIT-0","copyright":["Copyright © CSSTools Contributors"]},
+        {"name":"@marp-team/marpit-svg-polyfill","licence":"MIT","copyright":["Copyright (c) 2018 Marp team (marp-team@marp.app)"]},
+        {"name":"@twemoji/api","licence":"MIT","copyright":["Copyright (c) 2022–present Jason Sofonia & Justine De Caires","Copyright (c) 2014–2021 Twitter"]},
+        {"name":"emoji-regex","licence":"MIT","copyright":["Copyright Mathias Bynens <https://mathiasbynens.be/>"]},
+        {"name":"github-markdown-css","licence":"MIT","copyright":["Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)"]},
+        {"name":"markdown-it-emoji","licence":"MIT","copyright":["Copyright (c) 2014 Vitaly Puzrin."]},
+        {"name":"self-closing-tags","licence":"MIT","copyright":["Copyright (c) 2017, Jon Schlinkert."]}
+      ]
+    },
+    "@tootallnate/quickjs-emscripten": {
+      "version": "0.23.0",
+      "how": "the WebAssembly in it is QuickJS",
+      "holds": [
+        {"name":"QuickJS","licence":"MIT","copyright":["Copyright (c) 2017-2021 Fabrice Bellard","Copyright (c) 2017-2021 Charlie Gordon"]}
+      ]
+    },
+    "fontkit": {
+      "version": "2.0.4",
+      "how": "comment in dist/module.mjs",
+      "holds": [
+        {"name":"base64-arraybuffer","licence":"MIT","copyright":["Copyright (c) 2012 Niklas von Hertzen"]}
+      ]
+    },
+    "pdfkit": {
+      "version": "0.20.2",
+      "how": "js/standard-fonts/ is made from the .afm files in js/data/",
+      "holds": [
+        {"name":"Adobe font metrics","licence":"APAFML","copyright":["Copyright (c) 1985, 1987, 1988, 1989, 1990, 1991, 1992, 1993, 1997 Adobe Systems Incorporated. All Rights Reserved.","Helvetica and Times are trademarks of Linotype-Hell AG and/or its subsidiaries.","ITC Zapf Dingbats is a registered trademark of International Typeface Corporation."]}
+      ]
+    },
+    "undici": {
+      "version": "6.29.2",
+      "how": "lib/llhttp/ holds llhttp as WebAssembly",
+      "holds": [
+        {"name":"llhttp","licence":"MIT","copyright":["Copyright © 2018 Fedor Indutny"]}
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# The secret scan of the checks: the rules of scripts/gitleaks.toml, without the values below, which are no keys.
+# Each line here was looked at. Add one only for a value that was never a key, and name the file and the value.
+# It belongs under the rule that finds it: for a global [[allowlists]] with `paths`, gitleaks skips the whole file.
+[extend]
+path = "scripts/gitleaks.toml"
+
+[[rules]]
+id = "linkedin-client-id"
+
+[[rules.allowlists]]
+description = "The name of a function beside the word LinkedIn"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^apps/core/src/people/people\.ts$''']
+regexes = ['''canonicalLinkedinUrl, canonicalPhone''']

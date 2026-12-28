@@ -1,0 +1,39 @@
+{
+  "packages": [
+    {
+      "name": "@activepieces/piece-hunter",
+      "reason": "Activepieces community piece; its package.json carries no licence field. The Activepieces repo licence (MIT) covers packages outside packages/ee, and this piece lives under packages/pieces/community.",
+      "source": "https://github.com/activepieces/activepieces/blob/main/LICENSE"
+    },
+    {
+      "name": "@remixicon/react",
+      "reason": "Remix Icon License 1.0: free to use inside a product, but not to sell or repackage as an icon set or to use as a logo. The web app uses one of its icons, in the error message of apps/web/providers/query-provider.tsx, as the npm package unmodified; none of its files are in this repository.",
+      "source": "https://github.com/Remix-Design/remixicon/blob/master/License"
+    },
+    {
+      "name": "Adobe font metrics",
+      "reason": "Adobe Postscript AFM License (APAFML): free to use, copy, change and pass on for any purpose while the notices stay. The widths of the 14 standard PDF fonts, part of pdfkit (MIT) in the package of the tool sales-assets; its NOTICE holds the text.",
+      "source": "https://spdx.org/licenses/APAFML.html"
+    },
+    {
+      "name": "caniuse-lite",
+      "reason": "Data licence (CC-BY-4.0), attribution given in NOTICE. Browser-support data pulled in by Next and browserslist; shipped unmodified.",
+      "source": "https://github.com/browserslist/caniuse-lite/blob/main/LICENSE"
+    },
+    {
+      "name": "lightningcss",
+      "reason": "MPL-2.0 (file-level copyleft). Used unmodified as a CSS compiler by the Tailwind and Next toolchain; we do not modify or redistribute changed files.",
+      "source": "https://github.com/parcel-bundler/lightningcss/blob/master/LICENSE"
+    },
+    {
+      "name": "lightningcss-linux-x64-gnu",
+      "reason": "Prebuilt binary of lightningcss (MPL-2.0), unmodified; same reason as lightningcss.",
+      "source": "https://github.com/parcel-bundler/lightningcss/blob/master/LICENSE"
+    },
+    {
+      "name": "lightningcss-linux-x64-musl",
+      "reason": "Prebuilt binary of lightningcss (MPL-2.0), unmodified; same reason as lightningcss.",
+      "source": "https://github.com/parcel-bundler/lightningcss/blob/master/LICENSE"
+    }
+  ]
+}

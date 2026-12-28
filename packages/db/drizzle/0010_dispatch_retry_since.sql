@@ -1,0 +1,1 @@
+ALTER TABLE "dispatch" ADD COLUMN "retry_since" timestamp with time zone;

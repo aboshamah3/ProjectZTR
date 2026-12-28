@@ -1,0 +1,5 @@
+# Written by a build, or copied as they are.
+.next/
+build/
+dist/
+public/

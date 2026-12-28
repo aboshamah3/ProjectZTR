@@ -1,0 +1,27 @@
+# Build-context exclusions for deploy/Dockerfile (BuildKit reads <Dockerfile>.dockerignore).
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+.git
+.epa
+vendor
+data
+**/.env
+**/.env.*
+!deploy/.env.template
+deploy/operator-key
+# Backups hold customer data and a copy of deploy/.env.
+deploy/backups
+deploy/upgrade.state*
+deploy/upgrade-failed.log
+deploy/update
+# Written by a build outside the image; the image makes its own.
+registry/packages
+registry/index.json
+registry/index.json.sig
+# Signing keys never enter the build context (the key arrives only as a BuildKit secret).
+**/*.key
+**/*.pem
+**/registry-signing*

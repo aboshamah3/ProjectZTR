@@ -1,0 +1,68 @@
+# One public origin for the whole product. Caddy splits by path:
+#   core (Hono, apps/core)  -> /api/*, /mcp, /mcp/*, /.well-known/*, /f/*, /u/*, /s/*, /in/*, /p/*, /healthz
+#   web  (Next.js, apps/web) -> everything else (pages, /_next/*, /web-health, ...)
+#   A browser that opens /mcp is sent to /connect (web), which explains the address.
+# Both upstreams see the same Host and X-Forwarded-* headers, so Better Auth cookies, OAuth
+# redirects and the CSRF Origin check (ZTR_WEB_ORIGIN) all agree on a single origin.
+#
+# Environment (defaults suit deploy/docker-compose.yml):
+#   ZTR_SITE_ADDRESS   site address, e.g. ztr.example.com (automatic HTTPS) or http://localhost:8080
+#   ZTR_CORE_UPSTREAM  core host:port (default core:8787)
+#   ZTR_WEB_UPSTREAM   web host:port (default web:3000)
+#   ZTR_DEFAULT_SNI    certificate name for clients without SNI; set it to the IP for an IP site address
+#   ZTR_TRUSTED_PROXIES client ranges whose X-Forwarded-* headers are kept (default: none, so a client
+#                      cannot spoof them). Behind-proxy mode (deploy/docker-compose.behind-proxy.yml)
+#                      sets it to private_ranges, i.e. `trusted_proxies static private_ranges`, so
+#                      `X-Forwarded-Proto: https` from the outer proxy reaches core and web.
+#                      Core gets the same value and skips these hops in X-Forwarded-For when it
+#                      derives the client IP for rate limits (apps/core/src/http/client-ip.ts).
+{
+	# No admin API: config changes come from restarting the container.
+	admin off
+	# Certificate for clients that send no SNI (a bare-IP site address such as https://203.0.113.5:8443:
+	# behind Docker NAT Caddy cannot match the certificate by local IP).
+	default_sni {$ZTR_DEFAULT_SNI:localhost}
+	servers {
+		trusted_proxies static {$ZTR_TRUSTED_PROXIES}
+	}
+}
+
+{$ZTR_SITE_ADDRESS} {
+	# No request body past 40 MB reaches core or web (the CSV import's base64 is the largest
+	# legitimate one, about 28 MB). Core applies tighter per-route caps (apps/core/src/http/body-limits.ts).
+	request_body {
+		max_size 40MB
+	}
+
+	# A person who pastes the MCP address into a browser. Assistants never ask for text/html; every other
+	# GET goes on to core, which answers 405 as the MCP standard wants.
+	@mcpInBrowser {
+		method GET
+		path /mcp /mcp/
+		header Accept *text/html*
+		not header Accept *text/event-stream*
+	}
+	handle @mcpInBrowser {
+		# The `*` is needed: without it Caddy reads /connect as a path matcher.
+		redir * /connect 302
+	}
+
+	@mcp path /mcp /mcp/*
+	@core path /api/* /.well-known/* /f/* /u/* /s/* /in/* /p/* /healthz
+
+	# MCP Streamable HTTP / SSE: never buffer, flush every write immediately.
+	handle @mcp {
+		reverse_proxy {$ZTR_CORE_UPSTREAM:core:8787} {
+			flush_interval -1
+		}
+	}
+
+	# reverse_proxy sets X-Forwarded-For, X-Forwarded-Proto and X-Forwarded-Host by default.
+	handle @core {
+		reverse_proxy {$ZTR_CORE_UPSTREAM:core:8787}
+	}
+
+	handle {
+		reverse_proxy {$ZTR_WEB_UPSTREAM:web:3000}
+	}
+}

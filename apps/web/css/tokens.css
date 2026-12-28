@@ -1,0 +1,70 @@
+/**
+ * Our colours, over the neutral ones in reui.css.
+ *
+ * Brand green, the marketing site's (#3dd46a base, #04210d ink, #1d7f3c deep).
+ * --primary is the fill (buttons, solid badges) and always carries the dark ink text: white on the
+ * bright green fails contrast. --primary-accent is primary used as text, a thin line, a focus ring or
+ * a small fill (links, active tabs, checkboxes, switches, chart series): the deep green on light
+ * backgrounds, the base green on dark ones. Ratios (WCAG 2.x): ink on base 8.81, deep on white 5.06,
+ * deep on zinc-100 4.60, white on deep 5.06, base on zinc-950 10.25, base on zinc-900 9.13.
+ */
+:root {
+  --brand: #3dd46a;
+  --brand-ink: #04210d;
+  --brand-deep: #1d7f3c;
+  --brand-soft: #93f0ae;
+
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-ink);
+  --primary-accent: var(--brand-deep);
+  --primary-accent-foreground: var(--color-white);
+  --primary-soft: #ecfbf0;
+  --primary-alpha: #c6f2d3;
+  --ring: var(--brand-deep);
+
+  --chart-1: var(--brand-deep);
+  --chart-2: var(--color-sky-600);
+  --chart-3: var(--color-amber-500);
+  --chart-4: var(--color-red-500);
+  --chart-5: var(--color-purple-500);
+
+  /* Colour names that the table toolbar in components/ui/x21 expects; its easing is further down. */
+  --border-strong: var(--color-zinc-300);
+  --subtle-foreground: var(--color-zinc-400);
+}
+
+.dark {
+  --primary-accent: var(--brand);
+  --primary-accent-foreground: var(--brand-ink);
+  --primary-soft: #0c2414;
+  --primary-alpha: #17432a;
+  --ring: var(--brand);
+
+  /* ReUI has zinc-500 (#71717b): 4.12:1 on zinc-950, under WCAG AA. #82828c reaches 5.23:1 on
+     zinc-950 and 4.66:1 on zinc-900 (muted fills such as table headers). Dark theme only. */
+  --muted-foreground: #82828c;
+
+  --chart-1: var(--brand);
+  --chart-2: var(--color-sky-400);
+  --chart-3: var(--color-amber-400);
+  --chart-4: var(--color-red-400);
+  --chart-5: var(--color-purple-400);
+
+  --border-strong: var(--color-zinc-700);
+  --subtle-foreground: var(--color-zinc-600);
+}
+
+@theme inline {
+  --color-primary-accent: var(--primary-accent);
+  --color-primary-accent-foreground: var(--primary-accent-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-alpha: var(--primary-alpha);
+  --color-border-strong: var(--border-strong);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Titles, names and numbers: always the colour of the text around them. */
+@utility text-mono {
+  color: inherit;
+}

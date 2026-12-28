@@ -1,0 +1,32 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@import './reui.css';
+@import './tokens.css';
+@import './charts.css';
+
+/* The dark theme is the class `dark` on <html> (next-themes sets it). */
+@custom-variant dark (&:is(.dark *));
+
+/** Wordmark face: Fraunces SemiBold, latin subset (SIL OFL 1.1, from @fontsource/fraunces), as on the marketing site. **/
+@font-face {
+  font-family: ZtrWordmark;
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-600-normal.woff2') format('woff2');
+}
+
+.ztr-wordmark {
+  display: inline-block;
+  font-family: ZtrWordmark, Georgia, 'Times New Roman', serif;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  font-variant-ligatures: common-ligatures;
+}
+
+.ztr-wordmark i {
+  font-style: normal;
+}

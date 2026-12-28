@@ -1,0 +1,37 @@
+{
+  "name": "projectztr",
+  "private": true,
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@9.12.3",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "dev": "turbo run dev --parallel",
+    "db:up": "docker compose -f deploy/docker-compose.dev.yml up -d ztr-pg",
+    "db:migrate": "pnpm --filter @ztr/db run migrate",
+    "licences:check": "node --experimental-strip-types --no-warnings scripts/licences-check.ts",
+    "tools:checkout": "node scripts/tools-checkout.mjs",
+    "tools:build": "turbo run build --filter=./tools/* --filter=@ztr/cli && node registry/build.mjs",
+    "tools:release": "turbo run build --filter=./tools/* --filter=@ztr/cli && node registry/release.mjs",
+    "tools:pin": "turbo run build --filter=@ztr/core && node scripts/tools-pin.mjs",
+    "release:version": "node scripts/version.mjs set",
+    "release:check": "node scripts/version.mjs check"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "turbo": "2.11.13",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "pnpm": {
+    "ignoredOptionalDependencies": [
+      "sharp"
+    ]
+  }
+}

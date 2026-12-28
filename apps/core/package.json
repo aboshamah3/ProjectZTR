@@ -1,0 +1,48 @@
+{
+  "name": "@ztr/core",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"const { cpSync } = require('node:fs'); cpSync('src/ai/prompts', 'dist/ai/prompts', { recursive: true }); cpSync('src/guide', 'dist/guide', { recursive: true, filter: (f) => !f.endsWith('.ts') })\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@ztr/sdk": "workspace:*",
+    "@ztr/db": "workspace:*",
+    "@ztr/ai": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "@hono/node-server": "2.1.11",
+    "zod": "4.6.7",
+    "better-auth": "1.7.28",
+    "@better-auth/drizzle-adapter": "1.7.28",
+    "@better-auth/api-key": "1.7.28",
+    "@better-auth/mcp": "1.7.28",
+    "@modelcontextprotocol/server": "2.4.0",
+    "pg-boss": "12.40.0",
+    "nodemailer": "10.6.1",
+    "imapflow": "2.12.2",
+    "mailparser": "3.15.0",
+    "libphonenumber-js": "1.13.17",
+    "csv-parse": "7.0.3",
+    "tar": "8.1.12"
+  },
+  "devDependencies": {
+    "smtp-server": "3.21.7",
+    "hoodiecrow-imap": "3.3.1",
+    "auth": "1.7.28",
+    "tsx": "4.23.15",
+    "@types/nodemailer": "8.0.2"
+  }
+}
